@@ -35,3 +35,11 @@ assembler/helpers/__pycache__/*
 imgui.ini
 /virt16vm/.cache/
 
+/virt16as/build/
+/virt16as/target/
+/virt16as/GUIDELINES.md
+/virt16as/Cargo.lock
+
+
+
+
