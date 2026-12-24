@@ -39,12 +39,15 @@ To compile a C program, initialize the compiler submodule and run:
 ```sh
 git submodule update --init --recursive
 make -C chibicc-virt16
+source ./virt16env
 cd programs
-../chibicc-virt16/chibicc c_test.c -o c_test_gen.asm
-python3 ../assembler/assemble.py c_test_gen.asm
+virt16cc c_test.c -o c_test_gen.asm
+virt16-as c_test_gen.asm
 cd ..
 ```
 
+In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc` and
+`assembler`/`virt16-as` to your PATH. Run `virt16deactivate` to restore it.
 Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
 `.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
 simple filename as above. See the [assembler guide](assembler/README.md) and
@@ -60,7 +63,13 @@ simple filename as above. See the [assembler guide](assembler/README.md) and
 | `programs/c_test.c` | C arithmetic, calls, memory and timer tests |
 | `programs/hello.asm`, `hello_c.c` | Console examples |
 | `programs/cube.asm`, `cube_c.c` | Animated graphics examples |
+| `programs/mandelbrot.c` | Color Mandelbrot explorer |
 | `programs/fib.c`, `long_demo.c` | Timer and 32-bit arithmetic examples |
+
+For Mandelbrot, compile and assemble `mandelbrot.c` like `c_test.c`, select
+Graphics mode, and use the hex keyboard: `2`/`8` pan up/down, `4`/`6` pan
+left/right, `5` zooms in, `0` zooms out, and `F` resets the view. Rendering
+uses the display's 12-bit RGB colors; zoom is limited by fixed-point precision.
 
 With the compiler checkout present, `make -C chibicc-virt16 test` runs the
 compiler tests, examples and assembly tests on the headless VM. The compiler

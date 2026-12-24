@@ -1,6 +1,14 @@
+#include "virt16.h"
+
 #define VRAM_0 ((volatile unsigned short*)0x3000)
 #define VRAM_1 ((volatile unsigned short*)0x3400)
-#define DISPLAY_BASE (*(volatile unsigned short*)0xFF00)
+
+static volatile int frame_ready;
+
+VIRT16_ISR void timer_isr(void)
+{
+    frame_ready = 1;
+}
 
 /* Q7 sine for one quadrant of a 256-step turn. */
 static const short quarter[65] = {
@@ -83,8 +91,15 @@ int main(void)
     short proj[8][2];
     volatile unsigned short* back = VRAM_1;
 
+    virt16_set_tvec(timer_isr);
+    virt16_set_tper(0x3000);
+    virt16_ei();
+
     while (1)
     {
+        while (!frame_ready) {}
+        frame_ready = 0;
+
         clear(back);
 
         short sY = sine(ay);
@@ -116,7 +131,7 @@ int main(void)
         }
 
         // Swap and Display
-        DISPLAY_BASE = (unsigned short)back;
+        VIRT16_DISP = (unsigned short)back;
         if (back == VRAM_1)
             back = VRAM_0;
         else

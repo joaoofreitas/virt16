@@ -1,0 +1,26 @@
+if [ -n "${BASH_VERSION:-}" ]; then
+    _VIRT16_SOURCE=${BASH_SOURCE[0]}
+elif [ -n "${ZSH_VERSION:-}" ]; then
+    _VIRT16_SOURCE=${(%):-%x}
+else
+    echo "virt16env requires Bash or Zsh" >&2
+    return 1
+fi
+
+_VIRT16_ROOT=$(CDPATH= cd -- "$(dirname -- "$_VIRT16_SOURCE")" && pwd -P) || return 1
+unset _VIRT16_SOURCE
+
+if [ -n "${_VIRT16_OLD_PATH+x}" ]; then
+    PATH=$_VIRT16_OLD_PATH
+else
+    _VIRT16_OLD_PATH=$PATH
+fi
+PATH="$_VIRT16_ROOT/tools/bin:$PATH"
+export PATH
+
+virt16deactivate() {
+    PATH=$_VIRT16_OLD_PATH
+    export PATH
+    unset _VIRT16_OLD_PATH _VIRT16_ROOT
+    unset -f virt16deactivate
+}
