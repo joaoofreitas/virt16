@@ -40,14 +40,20 @@ fn run() -> Result<(), String> {
         }
     };
 
-    let bytes = assembler::assemble(&input)?;
+    let assembled = assembler::assemble(&input)?;
 
     if let Some(parent) = output.parent().filter(|path| !path.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)
             .map_err(|error| format!("could not create {}: {error}", parent.display()))?;
     }
-    std::fs::write(&output, bytes)
+    std::fs::write(&output, assembled.binary)
         .map_err(|error| format!("could not write {}: {error}", output.display()))?;
+    let debug_path = output.with_extension("debug");
+    std::fs::write(&debug_path, assembled.debug)
+        .map_err(|error| format!("could not write {}: {error}", debug_path.display()))?;
+    let data_path = output.with_extension("data");
+    std::fs::write(&data_path, assembled.data)
+        .map_err(|error| format!("could not write {}: {error}", data_path.display()))?;
 
     println!("Wrote {}", output.display());
     Ok(())
