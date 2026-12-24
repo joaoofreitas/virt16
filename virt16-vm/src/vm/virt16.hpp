@@ -43,6 +43,9 @@ enum IoAddress : unsigned short
     IO_IVEC = 0xFF04,      // input interrupt service routine address
     IO_IN_DATA = 0xFF05,   // input device data; a LOAD from here clears IO_IN_STATUS and the pending interrupt
     IO_IN_STATUS = 0xFF06, // bit 0 set when IO_IN_DATA holds unread data
+    IO_UART_TX = 0xFF07,   // write low byte to UART
+    IO_UART_STATUS = 0xFF08, // bit 0: transmit ready (read-only)
+    IO_UART_CTRL = 0xFF09, // bit 0: mirror C console output to UART
 };
 
 inline constexpr unsigned short DISP_RESET = 0x3000;
@@ -101,6 +104,11 @@ class virt16
     void input(unsigned short value);
 
   private:
+    /// Writes a CPU word, including memory-mapped peripheral side effects.
+    /// @param address word address
+    /// @param value word to write
+    void write_word(unsigned short address, unsigned short value);
+
     bool running = false;
 };
 

@@ -106,6 +106,18 @@ Peripherals are accessed with ordinary `LOAD` / `STORE` instructions on the I/O 
 | `0xFF04` | `IO_IVEC` | Input interrupt vector (address of input ISR) |
 | `0xFF05` | `IO_IN_DATA` | Input device data; reading it clears `IO_IN_STATUS` and the pending input interrupt |
 | `0xFF06` | `IO_IN_STATUS` | Bit 0 set when `IO_IN_DATA` holds unread data |
+| `0xFF07` | `IO_UART_TX` | Write the low 8 bits to UART transmit |
+| `0xFF08` | `IO_UART_STATUS` | Bit 0: transmit ready (read-only) |
+| `0xFF09` | `IO_UART_CTRL` | Bit 0: mirror C console print calls to UART (reset: off) |
+
+UART transmit writes to the emulator's stdout; launch it from a terminal to see
+the output. The current model is synchronous and always ready; it does not
+emulate baud timing or UART receive. Enable **Mirror C console to UART** in
+Monitor, or set bit 0 of `IO_UART_CTRL` in the program, to mirror calls to
+`virt16_putchar` and `virt16_print` from the C library. Recompile programs with
+the updated compiler header. Direct screen-buffer writes and older binaries
+are not mirrored. C programs can also call `virt16_uart_putchar` directly;
+assembly programs can poll `IO_UART_STATUS` and write to `IO_UART_TX`.
 
 ## Registers
 - **State Registers**:

@@ -370,7 +370,7 @@ static void render_display_panel(Virt16::virt16* vm, bool& graphics_mode)
 /// @param vm the running VM instance
 static void render_hex_keyboard(Virt16::virt16* vm)
 {
-    ImGui::BeginChild("Peripherals", ImVec2(0, 175), ImGuiChildFlags_Borders);
+    ImGui::BeginChild("Peripherals", ImVec2(0, 200), ImGuiChildFlags_Borders);
     ImGui::SeparatorText("Hex Keyboard (IN 0xFF05)");
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 2.0f));
     for (int i = 0; i < 16; ++i)
@@ -385,6 +385,9 @@ static void render_hex_keyboard(Virt16::virt16* vm)
         }
     }
     ImGui::PopStyleVar();
+    bool uart_mirror = (vm->memory[Virt16::IO_UART_CTRL] & 1) != 0;
+    if (ImGui::Checkbox("Mirror C console to UART", &uart_mirror))
+        vm->memory[Virt16::IO_UART_CTRL] = (vm->memory[Virt16::IO_UART_CTRL] & ~1u) | uart_mirror;
     ImGui::EndChild();
 }
 

@@ -78,6 +78,19 @@ void virt16::reset()
     z = g = l = e = c = i = false;
     timer_pending = input_pending = false;
     memory[IO_DISP] = DISP_RESET;
+    memory[IO_UART_STATUS] = 1;
+}
+
+void virt16::write_word(unsigned short address, unsigned short value)
+{
+    if (address == IO_UART_STATUS)
+        return;
+    memory[address] = value;
+    if (address == IO_UART_TX)
+    {
+        std::fputc(value & 0xFF, stdout);
+        std::fflush(stdout);
+    }
 }
 
 void virt16::step()
@@ -117,7 +130,7 @@ void virt16::step()
         // STORE X, Y — store value of Y into the memory address stored in X
         X = field_x(instr);
         Y = field_y(instr);
-        memory[registers[X]] = registers[Y];
+        write_word(registers[X], registers[Y]);
         break;
 
     case MOV:
@@ -259,7 +272,7 @@ void virt16::step()
         // Push return address onto stack, then jump
         addr = field_imm(instr);
         registers[SP]--;
-        memory[registers[SP]] = pc;
+        write_word(registers[SP], pc);
         pc = addr - 2; // -2 so the +2 at end of step() lands on addr
         break;
 
@@ -271,7 +284,7 @@ void virt16::step()
     case PUSH:
         X = field_x(instr);
         registers[SP]--;
-        memory[registers[SP]] = registers[X];
+        write_word(registers[SP], registers[X]);
         break;
 
     case POP:
@@ -335,7 +348,7 @@ void virt16::step()
             {
                 i = false;
                 registers[SP]--;
-                memory[registers[SP]] = pc - 2;
+                write_word(registers[SP], pc - 2);
                 pc = memory[IO_TVEC];
             }
         }
@@ -343,7 +356,7 @@ void virt16::step()
         {
             i = false;
             registers[SP]--;
-            memory[registers[SP]] = pc - 2;
+            write_word(registers[SP], pc - 2);
             pc = memory[IO_IVEC];
             input_pending = false;
         }
