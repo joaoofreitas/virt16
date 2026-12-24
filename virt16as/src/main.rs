@@ -10,7 +10,7 @@ fn main() {
 }
 
 fn run() -> Result<(), String> {
-    let args = std::env::args();
+    let args = std::env::args().skip(1);
     let program_name = "virt16as";
     let args: Vec<String> = args.collect();
 
