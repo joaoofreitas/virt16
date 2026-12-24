@@ -27,8 +27,7 @@ assembler/build/*
 assembler/__pycache__/*
 assembler/helpers/__pycache__/*
 
-# Local compiler checkout, build output and editor state
-/chibicc-virt16/
+# Build output and editor state
 /programs/build/
 /programs/*_gen.asm
 /.DS_Store

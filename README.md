@@ -11,6 +11,62 @@ https://github.com/user-attachments/assets/cc7e20fe-586b-46b8-ade4-8f97befdafab
 | :---: | :---: |
 | ![Memory Map](docs/memory.png) | ![Instruction Testbench](docs/test.png) |
 
+## Quick start
+
+Install Python 3, a C/C++ toolchain, Meson, Ninja, GLFW and OpenGL development
+libraries ([platform instructions](virt16-vm/README.md)). From the project root:
+
+```sh
+# Dear ImGui is a separate dependency; skip this if already present.
+git clone https://github.com/ocornut/imgui.git virt16-vm/imgui
+git -C virt16-vm/imgui switch --detach 5b7feebf
+meson setup virt16-vm/build
+meson compile -C virt16-vm/build
+
+# Assemble an instruction test.
+cd programs
+python3 ../assembler/assemble.py test.asm
+cd ..
+./virt16-vm/build/virt16_vm
+```
+
+In the VM, choose **Load ROM**, select `programs/build/test.bin`, then open
+**Monitor**, switch to **Console** and press **Run**. Reset *before* loading
+another ROM. Each test row should say `PASS`.
+
+To compile a C program, initialize the compiler submodule and run:
+
+```sh
+git submodule update --init --recursive
+make -C chibicc-virt16
+cd programs
+../chibicc-virt16/chibicc c_test.c -o c_test_gen.asm
+python3 ../assembler/assemble.py c_test_gen.asm
+cd ..
+```
+
+Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
+`.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
+simple filename as above. See the [assembler guide](assembler/README.md) and
+[compiler guide](chibicc-virt16/README.md) for details.
+
+## Programs and tests
+
+| Program | Purpose |
+|---------|---------|
+| `programs/test.asm` | Instruction and stack tests |
+| `programs/io_test.asm` | I/O page, timer and A-register tests |
+| `programs/interrupt_test.asm` | Timer interrupt tests |
+| `programs/c_test.c` | C arithmetic, calls, memory and timer tests |
+| `programs/hello.asm`, `hello_c.c` | Console examples |
+| `programs/cube.asm`, `cube_c.c` | Animated graphics examples |
+| `programs/fib.c`, `long_demo.c` | Timer and 32-bit arithmetic examples |
+
+With the compiler checkout present, `make -C chibicc-virt16 test` runs the
+compiler tests, examples and assembly tests on the headless VM. The compiler
+is a Git submodule: commit and publish its changes separately, then update the
+submodule reference in this repository.
+
 ## Architecture
 - **Word size**: 16 bits (2 bytes)
 - **Memory size**: 128KB (65,536 words × 2 bytes)
@@ -96,63 +152,7 @@ Peripherals are accessed with ordinary `LOAD` / `STORE` instructions on the I/O 
 - `DI`: Disable interrupts (clears I flag)
 - `RETI`: Return from interrupt (like RET, but also sets I flag)
 
-## Assembler
-### Opcode Translation Table
-| OPCode | Instruction      | Description                                      | Example               |
-|--------|------------------|--------------------------------------------------|-----------------------|
-| 0x00   | LOAD X, #IMM     | Load immediate value into X                      | LOAD R1, #0x0001      |
-| 0x01   | LOAD X, Y        | Load from memory at address in Y into X          | LOAD R1, R2           |
-| 0x02   | STORE X, Y       | Store Y into memory at address in X              | STORE R1, R2          |
-| 0x03   | MOV X, Y         | Move value from Y to X                           | MOV R1, R2            |
-| 0x04   | INC X            | Increment X by 1                                 | INC R1                |
-| 0x05   | DEC X            | Decrement X by 1                                 | DEC R1                |
-| 0x06   | ADD X, Y, Z      | Add Y and Z, store in register X; sets C, Z      | ADD R1, R2, R3        |
-| 0x07   | SUB X, Y, Z      | Sub Z from Y, store in register X; sets C, Z     | SUB R1, R2, R3        |
-| 0x08   | AND X, Y, Z      | Bitwise AND Y and Z and store in X               | AND R1, R2, R3        |
-| 0x09   | OR X, Y, Z       | Bitwise OR Y and Z and store in X                | OR R1, R2, R3         |
-| 0x0A   | XOR X, Y, Z      | Bitwise XOR Y and Z and store in X               | XOR R1, R2, R3        |
-| 0x0B   | NOT X, Y         | Bitwise NOT Y and store in X                     | NOT R1, R2            |
-| 0x0C   | SHL X, Y, Z      | Shift Y left by Z bits and store in X            | SHL R1, R2, R3        |
-| 0x0D   | SHR X, Y, Z      | Shift Y right by Z bits and store in X           | SHR R1, R2, R3        |
-| 0x0E   | CMP X, Y         | Compare X and Y; resets E/G/L then sets flags    | CMP R1, R2            |
-| 0x0F   | JMP addr         | Jump to address                                  | JMP 0x0001            |
-| 0x10   | JZ addr          | Jump if zero                                     | JZ 0x0001             |
-| 0x11   | JE addr          | Jump if equal                                    | JE 0x0001             |
-| 0x12   | JNE addr         | Jump if not equal                                | JNE 0x0001            |
-| 0x13   | JG addr          | Jump if greater                                  | JG 0x0001             |
-| 0x14   | JL addr          | Jump if less                                     | JL 0x0001             |
-| 0x15   | CALL addr        | Call subroutine                                  | CALL 0x0001           |
-| 0x16   | RET              | Return from subroutine                           | RET                   |
-| 0x17   | PUSH X           | Push value from register onto stack              | PUSH R1               |
-| 0x18   | POP X            | Pop value from stack into register               | POP R1                |
-| 0x19   | HLT              | Halt the program                                 | HLT                   |
-| 0x1A   | NOP              | No Operation                                     | NOP                   |
-| 0x1B   | JC addr          | Jump if carry flag is set                        | JC 0x0001             |
-| 0x1C   | EI               | Enable interrupts                                | EI                    |
-| 0x1D   | DI               | Disable interrupts                               | DI                    |
-| 0x1E   | RETI             | Return from interrupt (RET + set I flag)         | RETI                  |
-| 0x1F   | NOP              | No Operation                                     | NOP                   |
-
-Preprocessor Directives
-- `.PLACE addr "Hello, World!"`
-- `.PLACE addr [0x00, 0x01, 0x02, 0x03, 0x04]`
-
-Comments are allowed with `;` at the end of the line.
-
-Example Macro:
-```assembly
-@macro name, arg1, arg2, arg3
-    LOAD R1, arg1
-    LOAD R2, arg2
-    ADD R3, R1, R2
-    STORE arg3, R3
-@endmacro
-
-@define name, value 
-    LOAD R1, name ; Same as LOAD R1, value
-```
-
-### Virtual Machine
+## Virtual Machine
 
 #### Graphics
 - **Display**: 32x32 each address is a pixel color, 16 bits.
