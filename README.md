@@ -38,13 +38,20 @@ To compile a C program, initialize the compiler submodule and run:
 
 ```sh
 git submodule update --init --recursive
+
+# Build the compiler
 make -C virt16cc
+
+# Build the assembler
 cargo build --manifest-path virt16as/Cargo.toml
+
+# Add them to your PATH
 source ./virt16env
+
+# Compile and assemble a C test program
 cd programs
 virt16cc c_test.c -o c_test_gen.asm
 virt16as c_test_gen.asm
-cd ..
 ```
 
 In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc`,
