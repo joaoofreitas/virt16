@@ -5,11 +5,11 @@ Multi-pass Python assembler for the Virt16 architecture. No dependencies beyond 
 ## Building a program
 
 ```sh
-cd assembler
-python3 assemble.py <source.asm>
+cd programs
+python3 ../assembler/assemble.py test.asm
 ```
 
-Output is written to `assembler/build/`:
+Output is written to `programs/build/` (or `build/` in the current directory):
 
 | File | Contents |
 |------|----------|
@@ -20,8 +20,10 @@ Output is written to `assembler/build/`:
 ## Example programs
 
 ```sh
-python3 assemble.py hello.asm   # console "Hello World!" demo
-python3 assemble.py test.asm    # instruction set test suite
+python3 ../assembler/assemble.py hello.asm           # console demo
+python3 ../assembler/assemble.py test.asm            # instruction tests
+python3 ../assembler/assemble.py io_test.asm         # memory-mapped I/O tests
+python3 ../assembler/assemble.py interrupt_test.asm  # timer tests
 ```
 
 ## Assembly language reference for the Virt16
@@ -38,7 +40,7 @@ All labels must start with `.` and end with `:`. `.main` is always placed at add
 
 ### Instructions
 
-See the root `README.md` for the full opcode table. Quick reference:
+See the root `README.md` for the full instruction list. Quick reference:
 
 ```asm
 LOAD R1, #0x0042    ; R1 = 0x42 (immediate)

@@ -261,9 +261,13 @@ if __name__ == '__main__':
                 for ascii_val in ascii_values:
                     f.write(ascii_val.to_bytes(2, byteorder='little', signed=False))
             else:
-                # Write array of hex values
                 for hex_val in val:
-                    value = int(hex_val, 16)
+                    if hex_val.startswith('.'):
+                        if hex_val not in allocated_routines:
+                            sys.exit(f"Error: unknown routine in .PLACE: {hex_val}")
+                        value = allocated_routines[hex_val]
+                    else:
+                        value = int(hex_val, 16)
                     # Write as 16-bit values
                     f.write(value.to_bytes(2, byteorder='little', signed=False))
     
