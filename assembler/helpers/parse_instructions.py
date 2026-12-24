@@ -51,16 +51,7 @@ registers = {
     'R14': 0x0E,
     'R15': 0x0F,
     'SP': 0x10,
-    'DISP': 0x11,
-    'TIME': 0x12,
-    'A': 0x13,
-    'P1': 0x14,
-    'P2': 0x15, 
-    'P3':   0x16,
-    'P4':   0x17,
-    'TVEC': 0x18,
-    'KVEC': 0x19,
-    'TPER': 0x1A,
+    'A': 0x11,
 }
 
 # Now, we need to define the preprocessor directives.

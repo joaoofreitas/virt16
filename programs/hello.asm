@@ -8,6 +8,8 @@
 
 ; Font data: 8x8 glyphs for ASCII 32 (space) through 127.
 ; Each glyph is 4 words: each word packs two rows of 8 pixels (high byte = top row).
+@import "lib/io.asm"
+
 .PLACE 0x3100 [
 0x0000, 0x0000, 0x0000, 0x0000, 0x3078, 0x7830, 0x3000, 0x3000,
 0x6c6c, 0x6c00, 0x0000, 0x0000, 0x6c6c, 0xfe6c, 0xfe6c, 0x6c00,
@@ -65,5 +67,7 @@
 
 .main:
     LOAD SP, #0x4000    ; init stack
-    LOAD DISP, #0x3000  ; set display base address
+    LOAD R0, #%IO_DISP  ; set display base address
+    LOAD R1, #0x3000
+    STORE R0, R1
     HLT

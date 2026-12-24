@@ -7,6 +7,7 @@
 ; Data placement avoids overlap with sin (0x2A00) / cos (0x2B00) / VRAM (0x3000).
 
 @import "lib/math.asm"
+@import "lib/io.asm"
 
 ; Cube vertices: 8 x 3 words (x, y, z), half-size = 8 pixels
 .PLACE 0x0900 [
@@ -62,10 +63,16 @@
     LOAD R0, #0x3400
     LOAD R1, #0x088D
     STORE R1, R0
-    LOAD DISP, #0x3000
+    LOAD R0, #0x3000
+    LOAD R1, #%IO_DISP
+    STORE R1, R0
     ; set up timer interrupt for frame pacing
-    LOAD TVEC, #.timer_isr
-    LOAD TPER, #0x3000
+    LOAD R0, #.timer_isr
+    LOAD R1, #%IO_TVEC
+    STORE R1, R0
+    LOAD R0, #0x3000
+    LOAD R1, #%IO_TPER
+    STORE R1, R0
     EI
     JMP .frame
 
@@ -80,7 +87,7 @@
     LOAD R0, #0x088B
     LOAD R1, #0
     STORE R0, R1
-    ; render to back buffer in A while front remains on DISP
+    ; render to back buffer in A while front remains on IO_DISP
     LOAD R0, #0x088D
     LOAD A, R0
     ; render
@@ -89,7 +96,8 @@
     CALL .project
     CALL .edges
     ; publish completed back buffer, then swap front/back pointers
-    MOV DISP, A
+    LOAD R0, #%IO_DISP
+    STORE R0, A
     LOAD R0, #0x088C
     LOAD R1, R0
     LOAD R2, #0x088D

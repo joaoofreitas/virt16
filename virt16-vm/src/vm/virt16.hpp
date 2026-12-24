@@ -5,48 +5,53 @@ namespace Virt16
 
 inline constexpr int MEMORY_SIZE = 65536;
 
-/// General-purpose and special register indices used to address the registers array.
+/// CPU register indices used to address the registers array.
 enum Registers
 {
-    R0,   // general purpose
-    R1,   // general purpose
-    R2,   // general purpose
-    R3,   // general purpose
-    R4,   // general purpose
-    R5,   // general purpose
-    R6,   // general purpose
-    R7,   // general purpose
-    R8,   // general purpose
-    R9,   // general purpose
-    R10,  // general purpose
-    R11,  // general purpose
-    R12,  // general purpose
-    R13,  // general purpose
-    R14,  // general purpose
-    R15,  // general purpose
-    SP,   // stack pointer
-    DISP, // display base address in VRAM
-    TIME, // timer counter, auto-incremented each step
-    A,    // accumulator
-    P1,   // peripheral data register 1 (keyboard input)
-    P2,   // peripheral data register 2
-    P3,   // peripheral data register 3
-    P4,   // peripheral data register 4
-    TVEC, // timer interrupt service routine address
-    KVEC, // keyboard interrupt service routine address
-    TPER  // timer period: TIME resets and fires when TIME == TPER; 0 = disabled
+    R0,  // general purpose
+    R1,  // general purpose
+    R2,  // general purpose
+    R3,  // general purpose
+    R4,  // general purpose
+    R5,  // general purpose
+    R6,  // general purpose
+    R7,  // general purpose
+    R8,  // general purpose
+    R9,  // general purpose
+    R10, // general purpose
+    R11, // general purpose
+    R12, // general purpose
+    R13, // general purpose
+    R14, // general purpose
+    R15, // general purpose
+    SP,  // stack pointer
+    A,   // general purpose (historically the accumulator)
+    REGISTER_COUNT
 };
 
 /// Human-readable names for each register, indexed by Registers enum value.
-inline constexpr const char* register_names[] = {"R0",   "R1",  "R2",  "R3",  "R4",  "R5",  "R6",   "R7",   "R8",
-                                                 "R9",   "R10", "R11", "R12", "R13", "R14", "R15",  "SP",   "DISP",
-                                                 "TIME", "A",   "P1",  "P2",  "P3",  "P4",  "TVEC", "KVEC", "TPER"};
+inline constexpr const char* register_names[] = {
+    "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "SP", "A"};
+
+/// Memory-mapped I/O addresses. Peripherals live in the I/O page at 0xFF00-0xFFFF.
+enum IoAddress : unsigned short
+{
+    IO_DISP = 0xFF00,      // display base address in VRAM (reset: 0x3000)
+    IO_TIME = 0xFF01,      // timer counter, incremented once per instruction
+    IO_TPER = 0xFF02,      // timer period: TIME resets and fires when TIME == TPER; 0 = disabled
+    IO_TVEC = 0xFF03,      // timer interrupt service routine address
+    IO_IVEC = 0xFF04,      // input interrupt service routine address
+    IO_IN_DATA = 0xFF05,   // input device data; a LOAD from here clears IO_IN_STATUS and the pending interrupt
+    IO_IN_STATUS = 0xFF06, // bit 0 set when IO_IN_DATA holds unread data
+};
+
+inline constexpr unsigned short DISP_RESET = 0x3000;
 
 class virt16
 {
   public:
     unsigned short memory[MEMORY_SIZE]{};
-    unsigned short registers[27]{};
+    unsigned short registers[32]{}; // sized to the 5-bit register field; only REGISTER_COUNT are defined
     unsigned short pc = 0;
 
     // CPU flags — z is auto-set by arithmetic ops (INC, DEC, ADD, SUB)
@@ -58,12 +63,16 @@ class virt16
     bool i = false; // interrupts enabled
 
     bool timer_pending = false;
-    bool keyboard_pending = false;
+    bool input_pending = false;
 
-    virt16() = default;
+    /// Constructs the VM in its reset state.
+    virt16()
+    {
+        reset();
+    }
     ~virt16() = default;
 
-    /// Resets the VM: zeroes all memory, registers, PC, and flags.
+    /// Resets the VM: zeroes all memory, registers, PC, and flags, then sets I/O reset values.
     void reset();
 
     /// Fetches and executes the 32-bit instruction at PC, then advances PC by 2.
@@ -86,6 +95,10 @@ class virt16
 
     /// Signals the VM to stop after the current step completes.
     void stop();
+
+    /// Latches a value from the input device and raises the input interrupt.
+    /// @param value data word made visible at IO_IN_DATA
+    void input(unsigned short value);
 
   private:
     bool running = false;

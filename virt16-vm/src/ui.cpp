@@ -131,7 +131,7 @@ void render_memory_viewer_tab(Virt16::virt16* vm)
 {
     static MemoryEditor mem_edit;
     static bool initialized = false;
-    if (!initialized) 
+    if (!initialized)
     {
         mem_edit.Cols = 32;
         mem_edit.OptShowOptions = true;
@@ -184,7 +184,7 @@ static void render_control_buttons(Virt16::virt16* vm, AppState& state)
                        state.auto_run ? "Running" : "Idle");
 }
 
-/// Renders an editable table of all 27 general-purpose and special registers.
+/// Renders an editable table of all CPU registers.
 /// @param vm the running VM instance
 static void render_register_table(Virt16::virt16* vm)
 {
@@ -197,7 +197,7 @@ static void render_register_table(Virt16::virt16* vm)
     ImGui::TableSetupColumn("Value");
     ImGui::TableHeadersRow();
 
-    for (int i = Virt16::R0; i <= Virt16::TPER; ++i)
+    for (int i = Virt16::R0; i < Virt16::REGISTER_COUNT; ++i)
     {
         const auto reg = static_cast<Virt16::Registers>(i);
         ImGui::TableNextRow();
@@ -264,7 +264,8 @@ static void render_graphics_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
     {
         for (int x = 0; x < DISPLAY_PIXELS; ++x)
         {
-            const unsigned short c = vm->memory[vm->registers[Virt16::DISP] + y * DISPLAY_PIXELS + x];
+            const unsigned short c =
+                vm->memory[static_cast<unsigned short>(vm->memory[Virt16::IO_DISP] + y * DISPLAY_PIXELS + x)];
             const unsigned char r = (c & 0xF000) >> 8;
             const unsigned char g = (c & 0x0F00) >> 4;
             const unsigned char b = (c & 0x00F0) >> 0;
@@ -358,13 +359,13 @@ static void render_display_panel(Virt16::virt16* vm, bool& graphics_mode)
     ImGui::EndChild();
 }
 
-/// Renders the hex keyboard (4×4 grid of buttons). Pressing a key stores the
-/// key value in P1 and sets keyboard_pending to trigger the KVEC interrupt.
+/// Renders the hex keyboard (4×4 grid of buttons). Pressing a key sends its
+/// value to the memory-mapped input device, raising the IVEC interrupt.
 /// @param vm the running VM instance
 static void render_hex_keyboard(Virt16::virt16* vm)
 {
     ImGui::BeginChild("Peripherals", ImVec2(0, 175), ImGuiChildFlags_Borders);
-    ImGui::SeparatorText("Hex Keyboard (P1)");
+    ImGui::SeparatorText("Hex Keyboard (IN 0xFF05)");
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 2.0f));
     for (int i = 0; i < 16; ++i)
     {
@@ -374,8 +375,7 @@ static void render_hex_keyboard(Virt16::virt16* vm)
         std::snprintf(label, sizeof(label), "%X", i);
         if (ImGui::Button(label, ImVec2(32.0f, 24.0f)))
         {
-            vm->registers[Virt16::P1] = static_cast<unsigned short>(i);
-            vm->keyboard_pending = true;
+            vm->input(static_cast<unsigned short>(i));
         }
     }
     ImGui::PopStyleVar();

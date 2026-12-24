@@ -8,7 +8,7 @@
 ;   Row 4  TPER DIS  — TPER=0 disables timer even with EI
 ;
 ; Scratch convention (shared, not saved across tests):
-;   R9, R10  — scratch for ISRs and write routines
+;   R9, R10  — scratch for ISRs, write routines, and I/O setup
 ;   R11      — sentinel register for RETI test
 ;   R12      — console address for write subroutines
 ;   R13      — loop counter
@@ -20,6 +20,8 @@
 ;   0x0202  — RETI marker (test 2 — ISR sets to 1)
 ;   0x0203  — ISR safe counter (test 3)
 ;   0x0204  — TPER=0 counter (test 4 — should remain 0)
+
+@import "lib/io.asm"
 
 ; ── Font data (ASCII 32–127, 4 words per glyph) ──────────────────────────────
 .PLACE 0x3100 [
@@ -95,7 +97,9 @@
 ; ── Main ──────────────────────────────────────────────────────────────────────
 .main:
     LOAD SP, #0x4000
-    LOAD DISP, #0x3000
+    LOAD R9, #%IO_DISP
+    LOAD R10, #0x3000
+    STORE R9, R10
     LOAD R15, #0x0000           ; R15 = 0 constant (ISRs must not touch it)
 
     ; Zero ISR counters
@@ -112,8 +116,14 @@
 
     ; ── Test 0: TIMER ON ──────────────────────────────────────────────────────
     ; TPER=20, loop 300 iters (~900 steps) → ~45 timer fires expected
-    LOAD TVEC, #.isr_count
-    LOAD TPER, #20
+    LOAD R9, #%IO_TVEC
+    LOAD R10, #.isr_count
+    STORE R9, R10
+    LOAD R9, #%IO_TIME          ; restart the count so TIME == TPER is reachable
+    STORE R9, R15
+    LOAD R9, #%IO_TPER
+    LOAD R10, #20
+    STORE R9, R10
     EI
     LOAD R13, #300
     JMP .t0_loop
@@ -137,8 +147,14 @@
 ; ── Test 1: TIMER DI ──────────────────────────────────────────────────────────
 ; Same period but interrupts disabled — counter must stay 0
 .t1:
-    LOAD TVEC, #.isr_count2
-    LOAD TPER, #20
+    LOAD R9, #%IO_TVEC
+    LOAD R10, #.isr_count2
+    STORE R9, R10
+    LOAD R9, #%IO_TIME          ; restart the count so TIME == TPER is reachable
+    STORE R9, R15
+    LOAD R9, #%IO_TPER
+    LOAD R10, #20
+    STORE R9, R10
     DI
     LOAD R13, #300
     JMP .t1_loop
@@ -162,8 +178,14 @@
 ; ISR sets mem[0x0202]=1 then RETI. Verify execution resumes (R11 unchanged)
 ; and the marker was written.
 .t2:
-    LOAD TVEC, #.isr_reti
-    LOAD TPER, #20
+    LOAD R9, #%IO_TVEC
+    LOAD R10, #.isr_reti
+    STORE R9, R10
+    LOAD R9, #%IO_TIME          ; restart the count so TIME == TPER is reachable
+    STORE R9, R15
+    LOAD R9, #%IO_TPER
+    LOAD R10, #20
+    STORE R9, R10
     LOAD R11, #0xBEEF           ; sentinel — ISR must not corrupt R11
     EI
     LOAD R13, #200
@@ -195,8 +217,14 @@
 .t3:
     LOAD R1, #0xAAAA
     LOAD R2, #0xBBBB
-    LOAD TVEC, #.isr_safe
-    LOAD TPER, #20
+    LOAD R9, #%IO_TVEC
+    LOAD R10, #.isr_safe
+    STORE R9, R10
+    LOAD R9, #%IO_TIME          ; restart the count so TIME == TPER is reachable
+    STORE R9, R15
+    LOAD R9, #%IO_TPER
+    LOAD R10, #20
+    STORE R9, R10
     EI
     LOAD R13, #200
     JMP .t3_loop
@@ -223,8 +251,14 @@
 ; ── Test 4: TPER DIS ──────────────────────────────────────────────────────────
 ; TPER=0 disables timer. EI active but counter at 0x0204 must stay 0.
 .t4:
-    LOAD TVEC, #.isr_tper0
-    LOAD TPER, #0               ; disabled
+    LOAD R9, #%IO_TVEC
+    LOAD R10, #.isr_tper0
+    STORE R9, R10
+    LOAD R9, #%IO_TIME          ; restart the count so TIME == TPER is reachable
+    STORE R9, R15
+    LOAD R9, #%IO_TPER
+    LOAD R10, #0
+    STORE R9, R10  ; disabled
     EI
     LOAD R13, #300
     JMP .t4_loop

@@ -31,6 +31,8 @@
 ;   R15 — EXPECT scratch
 
 ; ── Font data (ASCII 32–127, 4 words per glyph) ──────────────────────────────
+@import "lib/io.asm"
+
 .PLACE 0x3100 [
 0x0000, 0x0000, 0x0000, 0x0000, 0x3078, 0x7830, 0x3000, 0x3000,
 0x6c6c, 0x6c00, 0x0000, 0x0000, 0x6c6c, 0xfe6c, 0xfe6c, 0x6c00,
@@ -132,7 +134,9 @@
 ; ── Test 1 (row 0): LOAD / MOV / INC / DEC / NOP ─────────────────────────────
 .main:
     LOAD SP, #0x4000
-    LOAD DISP, #0x3000
+    LOAD R0, #%IO_DISP
+    LOAD R1, #0x3000
+    STORE R0, R1
     LOAD R8, #0x0000          ; failure counter
     LOAD R14, #0x0300
 

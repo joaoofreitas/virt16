@@ -76,7 +76,8 @@ void virt16::reset()
     std::memset(registers, 0, sizeof(registers));
     pc = 0;
     z = g = l = e = c = i = false;
-    timer_pending = keyboard_pending = false;
+    timer_pending = input_pending = false;
+    memory[IO_DISP] = DISP_RESET;
 }
 
 void virt16::step()
@@ -104,6 +105,11 @@ void virt16::step()
         X = field_x(instr);
         Y = field_y(instr);
         registers[X] = memory[registers[Y]];
+        if (registers[Y] == IO_IN_DATA)
+        {
+            memory[IO_IN_STATUS] &= ~1u;
+            input_pending = false;
+        }
         break;
 
     case STORE_ADDR:
@@ -311,10 +317,10 @@ void virt16::step()
     pc += 2;
 
     // Advance the timer; fire a pending interrupt if the period has elapsed.
-    registers[TIME]++;
-    if (registers[TPER] != 0 && registers[TIME] == registers[TPER])
+    memory[IO_TIME]++;
+    if (memory[IO_TPER] != 0 && memory[IO_TIME] == memory[IO_TPER])
     {
-        registers[TIME] = 0;
+        memory[IO_TIME] = 0;
         timer_pending = true;
     }
 
@@ -324,21 +330,21 @@ void virt16::step()
         if (timer_pending)
         {
             timer_pending = false;
-            if (registers[TPER] != 0)
+            if (memory[IO_TPER] != 0)
             {
                 i = false;
                 registers[SP]--;
                 memory[registers[SP]] = pc - 2;
-                pc = registers[TVEC];
+                pc = memory[IO_TVEC];
             }
         }
-        else if (keyboard_pending)
+        else if (input_pending)
         {
             i = false;
             registers[SP]--;
             memory[registers[SP]] = pc - 2;
-            pc = registers[KVEC];
-            keyboard_pending = false;
+            pc = memory[IO_IVEC];
+            input_pending = false;
         }
     }
 }
@@ -380,6 +386,13 @@ bool virt16::is_running() const
 void virt16::stop()
 {
     running = false;
+}
+
+void virt16::input(unsigned short value)
+{
+    memory[IO_IN_DATA] = value;
+    memory[IO_IN_STATUS] |= 1u;
+    input_pending = true;
 }
 
 } // namespace Virt16
