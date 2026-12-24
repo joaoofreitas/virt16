@@ -20,27 +20,35 @@ https://github.com/user-attachments/assets/cc7e20fe-586b-46b8-ade4-8f97befdafab
 - **Words**: 65,536 (2 bytes each)
 - **Address range**: 0x0000 - 0xFFFF
 
-## Display (In Memory DMA)
-- **Display Memory**: 0x3000 - 0x3FFF (4KB)
+## Memory Map
+| Range | Purpose |
+|-------|---------|
+| `0x0000` - `0x28FF` | Program and general data |
+| `0x2900` - `0x29FF` | Console character buffer (16x16) |
+| `0x3000` - `0x3FFF` | Display memory (default display base) |
+| `0x3100` | Font data (console mode) |
+| `0xFF00` - `0xFFFF` | Memory-mapped I/O page |
+
+## Memory-Mapped I/O
+Peripherals are accessed with ordinary `LOAD` / `STORE` instructions on the I/O page. In assembly, `@import "lib/io.asm"` provides the addresses as definitions (e.g. `LOAD R0, #%IO_DISP`).
+
+| Address | Name | Description |
+|---------|------|-------------|
+| `0xFF00` | `IO_DISP` | Display base address (reset: `0x3000`) |
+| `0xFF01` | `IO_TIME` | Timer counter, incremented once per instruction |
+| `0xFF02` | `IO_TPER` | Timer period; `TIME` resets and the timer fires when `TIME == TPER` (0 = disabled) |
+| `0xFF03` | `IO_TVEC` | Timer interrupt vector (address of timer ISR) |
+| `0xFF04` | `IO_IVEC` | Input interrupt vector (address of input ISR) |
+| `0xFF05` | `IO_IN_DATA` | Input device data; reading it clears `IO_IN_STATUS` and the pending input interrupt |
+| `0xFF06` | `IO_IN_STATUS` | Bit 0 set when `IO_IN_DATA` holds unread data |
 
 ## Registers
 - **State Registers**:
   - `PC`: Program Counter (RESERVED)
-  - `SP`: Stack Pointer (RESERVED)
-- **Time Register**:
-  - `TIME`: Time Register
-- **Accumulator**:
-  - `A`: Accumulator
+  - `SP`: Stack Pointer
 - **General Purpose Registers**:
   - `R0` - `R15`: General Purpose Registers
-- **Peripheral Registers**:
-  - `P1` - `P4`: Peripheral Registers (16 bits each)
-- **Video Address Register**:
-  - `DISP`: Display Register (Contains Address of Current Display Memory)
-- **Interrupt Registers**:
-  - `TVEC`: Timer Interrupt Vector (address of timer ISR)
-  - `KVEC`: Keyboard Interrupt Vector (address of keyboard ISR)
-  - `TPER`: Timer Period (TIME resets and fires when TIME == TPER; 0 = disabled)
+  - `A`: General Purpose Register (historically the accumulator)
 - **Flag Register**:
   - `Z`: Zero Flag (Set automatically when an arithmetic result is zero)
   - `G`: Greater Than Flag
@@ -51,7 +59,7 @@ https://github.com/user-attachments/assets/cc7e20fe-586b-46b8-ade4-8f97befdafab
 
 ## Instruction Set
 - **OPCODE**: 5 bits (0x00 - 0x1F)
-- **REGISTER**: 5 bits (0x00 - 0x17)
+- **REGISTER**: 5 bits (`R0`-`R15` = 0x00 - 0x0F, `SP` = 0x10, `A` = 0x11)
 - **IMMEDIATE**: 16 bits (0x0000 - 0xFFFF)
 - **Instruction Size**: every instruction is exactly 2 words (32 bits)
 
@@ -160,3 +168,8 @@ Example Macro:
 
 This project incorporates portions of the [Dear ImGui](https://github.com/ocornut/imgui) library and the [imgui_memory_editor](https://github.com/ocornut/imgui_club/blob/main/imgui_memory_editor/imgui_memory_editor.h). We would like to express our gratitude to Omar Cornut and all ImGui contributors for providing these excellent tools for the development community.
 
+## Versions
+- **virt16a** (tag `virt16a`): the original architecture. The display base, timer, interrupt vectors and peripherals (`DISP`, `TIME`, `TPER`, `TVEC`, `KVEC`, `P1`-`P4`) are special registers inside the CPU register file, and input is delivered through `P1`.
+- **virt16b** (current, unreleased): peripherals move out of the register file into a memory-mapped I/O page at `0xFF00`. The CPU keeps only `R0`-`R15`, `SP` and `A`, which makes the design simpler to implement in hardware (e.g. on an FPGA) and lets new devices be added without changing the CPU. Programs written for virt16a must be updated: register names such as `DISP` or `TPER` are replaced by `LOAD` / `STORE` to the I/O addresses, and `A` is re-encoded as `0x11`.
+
+virt16a was mostly written by hand in 2023, apart from a few snippets. virt16b was developed with AI assistance.
