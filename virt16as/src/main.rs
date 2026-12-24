@@ -10,8 +10,8 @@ fn main() {
 }
 
 fn run() -> Result<(), String> {
-    let mut args = std::env::args();
-    let program_name = args.next().unwrap_or_else(|| "virt16as".into());
+    let args = std::env::args();
+    let program_name = "virt16as";
     let args: Vec<String> = args.collect();
 
     if args.iter().any(|arg| arg == "-h" || arg == "--help") {
