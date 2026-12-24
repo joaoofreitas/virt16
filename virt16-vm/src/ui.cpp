@@ -250,6 +250,15 @@ static void render_register_panel(Virt16::virt16* vm, AppState& state)
     ImGui::EndChild();
 }
 
+static constexpr ImU32 graphics_color(unsigned short c)
+{
+    return IM_COL32(((c >> 12) & 0xF) * 17, ((c >> 8) & 0xF) * 17, ((c >> 4) & 0xF) * 17, 255);
+}
+
+static_assert(graphics_color(0xF000) == IM_COL32(255, 0, 0, 255));
+static_assert(graphics_color(0x0F00) == IM_COL32(0, 255, 0, 255));
+static_assert(graphics_color(0x00F0) == IM_COL32(0, 0, 255, 255));
+
 /// Draws the 32x32 graphics display canvas, reading pixel colors from VRAM.
 /// Each word encodes a 12-bit RGB color: 0xRGBx (nibbles, high-to-low).
 /// @param vm the running VM instance
@@ -266,10 +275,7 @@ static void render_graphics_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
         {
             const unsigned short c =
                 vm->memory[static_cast<unsigned short>(vm->memory[Virt16::IO_DISP] + y * DISPLAY_PIXELS + x)];
-            const unsigned char r = (c & 0xF000) >> 8;
-            const unsigned char g = (c & 0x0F00) >> 4;
-            const unsigned char b = (c & 0x00F0) >> 0;
-            const ImU32 color = IM_COL32(r * 17, g * 17, b * 17, 0xFF);
+            const ImU32 color = graphics_color(c);
 
             const ImVec2 p_min(canvas_pos.x + x * UPSCALE, canvas_pos.y + y * UPSCALE);
             const ImVec2 p_max(p_min.x + UPSCALE, p_min.y + UPSCALE);
