@@ -107,7 +107,14 @@ submodule reference in this repository.
 | `0xFF00` - `0xFFFF` | Memory-mapped I/O page |
 
 ## Memory-Mapped I/O
-Peripherals are accessed with ordinary `LOAD` / `STORE` instructions on the I/O page. In assembly, `@import "lib/io.asm"` provides the addresses as definitions (e.g. `LOAD R0, #%IO_DISP`).
+Memory-mapped I/O (MMIO) assigns addresses to device registers, so programs
+can control peripherals with ordinary `LOAD` and `STORE` instructions. A
+device can interpret a write as an action or a read as a request for status.
+
+The table below describes the peripherals implemented by the Virt16 VM; it is
+one implementation of the MMIO concept, not a requirement for every possible
+device. In assembly, `@import "lib/io.asm"` provides these addresses as
+definitions (e.g. `LOAD R0, #%IO_DISP`).
 
 | Address | Name | Description |
 |---------|------|-------------|
@@ -121,15 +128,6 @@ Peripherals are accessed with ordinary `LOAD` / `STORE` instructions on the I/O 
 | `0xFF07` | `IO_UART_TX` | Write the low 8 bits to UART transmit |
 | `0xFF08` | `IO_UART_STATUS` | Bit 0: transmit ready (read-only) |
 | `0xFF09` | `IO_UART_CTRL` | Bit 0: mirror C console print calls to UART (reset: off) |
-
-UART transmit writes to the emulator's stdout; launch it from a terminal to see
-the output. The current model is synchronous and always ready; it does not
-emulate baud timing or UART receive. Enable **Mirror C console to UART** in
-Monitor, or set bit 0 of `IO_UART_CTRL` in the program, to mirror calls to
-`virt16_putchar` and `virt16_print` from the C library. Recompile programs with
-the updated compiler header. Direct screen-buffer writes and older binaries
-are not mirrored. C programs can also call `virt16_uart_putchar` directly;
-assembly programs can poll `IO_UART_STATUS` and write to `IO_UART_TX`.
 
 ## Registers
 - **State Registers**:
