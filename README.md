@@ -42,12 +42,12 @@ make -C chibicc-virt16
 source ./virt16env
 cd programs
 virt16cc c_test.c -o c_test_gen.asm
-virt16-as c_test_gen.asm
+virt16as c_test_gen.asm
 cd ..
 ```
 
 In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc` and
-`assembler`/`virt16-as` to your PATH. Run `virt16deactivate` to restore it.
+`assembler`/`virt16as` to your PATH. Run `virt16deactivate` to restore it.
 Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
 `.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
 simple filename as above. See the [assembler guide](assembler/README.md) and
