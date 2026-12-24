@@ -104,8 +104,9 @@ void virt16::step()
         // LOAD X, Y — load the word at the address stored in Y into X
         X = field_x(instr);
         Y = field_y(instr);
-        registers[X] = memory[registers[Y]];
-        if (registers[Y] == IO_IN_DATA)
+        addr = registers[Y]; // X and Y may be the same register.
+        registers[X] = memory[addr];
+        if (addr == IO_IN_DATA)
         {
             memory[IO_IN_STATUS] &= ~1u;
             input_pending = false;
