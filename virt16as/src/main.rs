@@ -1,43 +1,54 @@
 mod assembler;
 
+use std::path::PathBuf;
+
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let program_name = &args[0];
+    if let Err(error) = run() {
+        eprintln!("Error: {error}");
+        std::process::exit(1);
+    }
+}
 
-    if args.iter().any(|a| a == "-h" || a == "--help") {
-        println!("Usage: {} [options] <input_file>\n", program_name);
-        println!("Options:");
-        println!("  -h, --help                 Show this help message");
-        println!(
-            "  -o, --output <output_file> Specify output file (default: build/<input_name>.bin)"
-        );
-        return;
+fn run() -> Result<(), String> {
+    let mut args = std::env::args();
+    let program_name = args.next().unwrap_or_else(|| "virt16as".into());
+    let args: Vec<String> = args.collect();
+
+    if args.iter().any(|arg| arg == "-h" || arg == "--help") {
+        println!("Usage: {program_name} <input_file> [-o <output_file>]");
+        return Ok(());
     }
 
-    if args.len() < 2 {
-        eprintln!("Error: No input file specified.");
-        eprintln!("Usage: {} [options] <input_file>", program_name);
-        return;
-    }
-
-    let input_file = args[1].clone();
-    let output_file = if args.len() > 3 && (args[2] == "-o" || args[2] == "--output") {
-        args[3].clone()
-    } else {
-        let input_path = std::path::Path::new(&input_file);
-        let input_stem = input_path.file_stem().unwrap().to_str().unwrap();
-
-        let output_dir = std::path::Path::new("build");
-        std::fs::create_dir_all(output_dir).expect("Failed to create build directory");
-
-        let filename = format!("{}.asm", input_stem);
-        output_dir.join(filename).to_str().unwrap().to_string()
+    let Some(input) = args.first().map(PathBuf::from) else {
+        return Err(format!(
+            "Usage: {program_name} <input_file> [-o <output_file>]"
+        ));
     };
 
-    println!("Input: {}", input_file);
-    println!("Output: {}", output_file);
+    let output = match args.as_slice() {
+        [_input] => {
+            let stem = input
+                .file_stem()
+                .ok_or_else(|| format!("invalid input path: {}", input.display()))?;
+            PathBuf::from("build").join(stem).with_extension("bin")
+        }
+        [_input, option, output] if option == "-o" || option == "--output" => PathBuf::from(output),
+        _ => {
+            return Err(format!(
+                "Usage: {program_name} <input_file> [-o <output_file>]"
+            ));
+        }
+    };
 
-    // Create & write the file after assembling bytes:
-    let assembled_bytes = assembler::assemble(&input_file);
-    std::fs::write(&output_file, assembled_bytes).expect("Failed to write output file");
+    let bytes = assembler::assemble(&input)?;
+
+    if let Some(parent) = output.parent().filter(|path| !path.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("could not create {}: {error}", parent.display()))?;
+    }
+    std::fs::write(&output, bytes)
+        .map_err(|error| format!("could not write {}: {error}", output.display()))?;
+
+    println!("Wrote {}", output.display());
+    Ok(())
 }
