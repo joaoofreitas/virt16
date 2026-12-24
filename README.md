@@ -64,6 +64,7 @@ simple filename as above. See the [assembler guide](assembler/README.md) and
 | `programs/hello.asm`, `hello_c.c` | Console examples |
 | `programs/cube.asm`, `cube_c.c` | Animated graphics examples |
 | `programs/mandelbrot.c` | Color Mandelbrot explorer |
+| `programs/pi.c` | Fixed-point pi approximation |
 | `programs/fib.c`, `long_demo.c` | Timer and 32-bit arithmetic examples |
 
 For Mandelbrot, compile and assemble `mandelbrot.c` like `c_test.c`, select
