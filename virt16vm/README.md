@@ -14,9 +14,13 @@ sudo apt install meson ninja-build libglfw3-dev libgl1-mesa-dev libx11-dev
 
 ## Build
 
+From the project root, after fetching ImGui as shown in the
+[main README](../README.md):
+
 ```sh
+cd virt16vm
 meson setup build
-cd build && ninja
+meson compile -C build
 ```
 
 ## Run

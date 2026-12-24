@@ -14,20 +14,20 @@ https://github.com/user-attachments/assets/cc7e20fe-586b-46b8-ade4-8f97befdafab
 ## Quick start
 
 Install Python 3, a C/C++ toolchain, Meson, Ninja, GLFW and OpenGL development
-libraries ([platform instructions](virt16-vm/README.md)). From the project root:
+libraries ([platform instructions](virt16vm/README.md)). From the project root:
 
 ```sh
 # Dear ImGui is a separate dependency; skip this if already present.
-git clone https://github.com/ocornut/imgui.git virt16-vm/imgui
-git -C virt16-vm/imgui switch --detach 5b7feebf
-meson setup virt16-vm/build
-meson compile -C virt16-vm/build
+git clone https://github.com/ocornut/imgui.git virt16vm/imgui
+git -C virt16vm/imgui switch --detach 5b7feebf
+meson setup virt16vm/build virt16vm
+meson compile -C virt16vm/build
 
 # Assemble an instruction test.
 cd programs
 python3 ../assembler/assemble.py test.asm
 cd ..
-./virt16-vm/build/virt16_vm
+./virt16vm/build/virt16_vm
 ```
 
 In the VM, choose **Load ROM**, select `programs/build/test.bin`, then open
@@ -38,7 +38,7 @@ To compile a C program, initialize the compiler submodule and run:
 
 ```sh
 git submodule update --init --recursive
-make -C chibicc-virt16
+make -C virt16cc
 source ./virt16env
 cd programs
 virt16cc c_test.c -o c_test_gen.asm
@@ -46,12 +46,15 @@ virt16as c_test_gen.asm
 cd ..
 ```
 
-In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc` and
-`assembler`/`virt16as` to your PATH. Run `virt16deactivate` to restore it.
+In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc`,
+`assembler`/`virt16as` and `virt16vm` to your PATH. Build the VM first, then
+run `virt16vm` to open it. Run `virt16deactivate` to restore your PATH.
 Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
 `.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
 simple filename as above. See the [assembler guide](assembler/README.md) and
-[compiler guide](chibicc-virt16/README.md) for details.
+[compiler guide](virt16cc/README.md) for details.
+The [Rust assembler guide](virt16as/GUIDELINES.md) describes the planned rewrite;
+the current assembler is still Python.
 
 ## Programs and tests
 
@@ -72,7 +75,7 @@ Graphics mode, and use the hex keyboard: `2`/`8` pan up/down, `4`/`6` pan
 left/right, `5` zooms in, `0` zooms out, and `F` resets the view. Rendering
 uses the display's 12-bit RGB colors; zoom is limited by fixed-point precision.
 
-With the compiler checkout present, `make -C chibicc-virt16 test` runs the
+With the compiler checkout present, `make -C virt16cc test` runs the
 compiler tests, examples and assembly tests on the headless VM. The compiler
 is a Git submodule: commit and publish its changes separately, then update the
 submodule reference in this repository.
