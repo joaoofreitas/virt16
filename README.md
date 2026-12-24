@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/cc7e20fe-586b-46b8-ade4-8f97befdafab
 
 ## Quick start
 
-Install Python 3, a C/C++ toolchain, Meson, Ninja, GLFW and OpenGL development
+Install Rust, a C/C++ toolchain, Meson, Ninja, GLFW and OpenGL development
 libraries ([platform instructions](virt16vm/README.md)). From the project root:
 
 ```sh
@@ -22,10 +22,11 @@ git clone https://github.com/ocornut/imgui.git virt16vm/imgui
 git -C virt16vm/imgui switch --detach 5b7feebf
 meson setup virt16vm/build virt16vm
 meson compile -C virt16vm/build
+cargo build --manifest-path virt16as/Cargo.toml
 
 # Assemble an instruction test.
 cd programs
-python3 ../assembler/assemble.py test.asm
+../tools/bin/virt16as test.asm
 cd ..
 ./virt16vm/build/virt16_vm
 ```
@@ -62,7 +63,6 @@ Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
 `.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
 simple filename as above. See the [assembler guide](virt16as/README.md) and
 [compiler guide](virt16cc/README.md) for details.
-The quick start above uses the Python assembler.
 
 ## Programs and tests
 
@@ -127,7 +127,6 @@ definitions (e.g. `LOAD R0, #%IO_DISP`).
 | `0xFF06` | `IO_IN_STATUS` | Bit 0 set when `IO_IN_DATA` holds unread data |
 | `0xFF07` | `IO_UART_TX` | Write the low 8 bits to UART transmit |
 | `0xFF08` | `IO_UART_STATUS` | Bit 0: transmit ready (read-only) |
-| `0xFF09` | `IO_UART_CTRL` | Bit 0: mirror C console print calls to UART (reset: off) |
 
 ## Registers
 - **State Registers**:

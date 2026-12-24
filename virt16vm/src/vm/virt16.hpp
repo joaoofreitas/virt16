@@ -45,7 +45,6 @@ enum IoAddress : unsigned short
     IO_IN_STATUS = 0xFF06, // bit 0 set when IO_IN_DATA holds unread data
     IO_UART_TX = 0xFF07,   // write low byte to UART
     IO_UART_STATUS = 0xFF08, // bit 0: transmit ready (read-only)
-    IO_UART_CTRL = 0xFF09, // bit 0: mirror C console output to UART
 };
 
 inline constexpr unsigned short DISP_RESET = 0x3000;

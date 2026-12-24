@@ -385,9 +385,6 @@ static void render_hex_keyboard(Virt16::virt16* vm)
         }
     }
     ImGui::PopStyleVar();
-    bool uart_mirror = (vm->memory[Virt16::IO_UART_CTRL] & 1) != 0;
-    if (ImGui::Checkbox("Mirror C console to UART", &uart_mirror))
-        vm->memory[Virt16::IO_UART_CTRL] = (vm->memory[Virt16::IO_UART_CTRL] & ~1u) | uart_mirror;
     ImGui::EndChild();
 }
 

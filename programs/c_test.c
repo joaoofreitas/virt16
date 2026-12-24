@@ -2,6 +2,7 @@
    main returns 0 (in R0) when every row passes. */
 
 #include <stdarg.h>
+#define VIRT16_CONSOLE_UART
 #include "virt16.h"
 
 static int failures;

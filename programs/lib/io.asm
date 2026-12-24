@@ -16,4 +16,3 @@
 @define IO_IN_STATUS 0xFF06   ; bit 0 = unread input data
 @define IO_UART_TX 0xFF07     ; write low byte to UART
 @define IO_UART_STATUS 0xFF08 ; bit 0 = transmit ready
-@define IO_UART_CTRL 0xFF09   ; bit 0 = mirror C console output

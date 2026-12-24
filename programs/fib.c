@@ -1,3 +1,4 @@
+#define VIRT16_CONSOLE_UART
 #include "virt16.h"
 
 int fib(int n)
