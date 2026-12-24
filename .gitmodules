@@ -1,0 +1,3 @@
+[submodule "chibicc-virt16"]
+	path = chibicc-virt16
+	url = https://github.com/joaoofreitas/chibicc-virt16.git
