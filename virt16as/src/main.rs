@@ -15,7 +15,13 @@ fn run() -> Result<(), String> {
     let args: Vec<String> = args.collect();
 
     if args.iter().any(|arg| arg == "-h" || arg == "--help") {
-        println!("Usage: {program_name} <input_file> [-o <output_file>]");
+        println!("Usage: {program_name} <input_file>");
+        println!("Options:");
+        println!("  -h, --help       Show help");
+        println!(
+            "  -o, --output     Specify the output file (default: build/<input_file_stem>.bin)"
+        );
+
         return Ok(());
     }
 
