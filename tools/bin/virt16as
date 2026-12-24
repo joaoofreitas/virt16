@@ -1,3 +1,8 @@
 #!/bin/sh
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P) || exit 1
-exec python3 "$root/assembler/assemble.py" "$@"
+binary="$root/virt16as/target/debug/virt16as"
+if [ ! -x "$binary" ]; then
+    echo "Rust assembler not built; run: cargo build --manifest-path \"$root/virt16as/Cargo.toml\"" >&2
+    exit 1
+fi
+exec "$binary" "$@"

@@ -39,6 +39,7 @@ To compile a C program, initialize the compiler submodule and run:
 ```sh
 git submodule update --init --recursive
 make -C virt16cc
+cargo build --manifest-path virt16as/Cargo.toml
 source ./virt16env
 cd programs
 virt16cc c_test.c -o c_test_gen.asm
@@ -47,14 +48,14 @@ cd ..
 ```
 
 In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc`,
-`assembler`/`virt16as` and `virt16vm` to your PATH. Build the VM first, then
+`assembler`/`virt16as` and `virt16vm` to your PATH. Both assembler commands
+run the Rust assembler built above. Build the VM first, then
 run `virt16vm` to open it. Run `virt16deactivate` to restore your PATH.
 Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
 `.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
-simple filename as above. See the [assembler guide](assembler/README.md) and
+simple filename as above. See the [assembler guide](virt16as/README.md) and
 [compiler guide](virt16cc/README.md) for details.
-The [Rust assembler guide](virt16as/GUIDELINES.md) describes the planned rewrite;
-the current assembler is still Python.
+The quick start above uses the Python assembler.
 
 ## Programs and tests
 
