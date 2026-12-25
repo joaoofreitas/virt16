@@ -857,6 +857,26 @@ fn encode_instruction(
             };
             Ok((opcode << 27) | ((x as u32) << 22) | ((y as u32) << 17) | ((z as u32) << 12))
         }
+        "MUL" | "MULH" | "MULHU" | "DIV" | "DIVU" | "REM" | "REMU" => {
+            check_count(instruction, &args, 3)?;
+            let x = register(arg_word(instruction, &args, 0)?, &instruction.location)?;
+            let y = register(arg_word(instruction, &args, 1)?, &instruction.location)?;
+            let z = register(arg_word(instruction, &args, 2)?, &instruction.location)?;
+            let operation = match mnemonic {
+                "MUL" => 0,
+                "MULH" => 1,
+                "MULHU" => 2,
+                "DIV" => 3,
+                "DIVU" => 4,
+                "REM" => 5,
+                _ => 6,
+            };
+            Ok((0x1f << 27)
+                | ((x as u32) << 22)
+                | ((y as u32) << 17)
+                | ((z as u32) << 12)
+                | operation)
+        }
         "INC" | "DEC" | "PUSH" | "POP" => {
             check_count(instruction, &args, 1)?;
             let x = register(arg_word(instruction, &args, 0)?, &instruction.location)?;

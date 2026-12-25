@@ -192,3 +192,21 @@ fn rejects_invalid_instructions_and_overlapping_data() {
     let overlap = assemble_text(".PLACE 0 [1]\n.main:\nHLT").unwrap_err();
     assert!(overlap.contains("memory overlap"));
 }
+
+#[test]
+fn encodes_math_extension_and_rejects_immediates() {
+    let output = assemble_text(
+        ".main:\nMUL R1, R2, R3\nMULH R1, R2, R3\nMULHU R1, R2, R3\n\
+         DIV R1, R2, R3\nDIVU R1, R2, R3\nREM R1, R2, R3\nREMU R1, R2, R3\nHLT",
+    )
+    .unwrap();
+    for operation in 0..7u8 {
+        let offset = operation as usize * 4;
+        assert_eq!(
+            &output.binary[offset..offset + 4],
+            &[0x44, 0xf8, operation, 0x30]
+        );
+    }
+    let error = assemble_text(".main:\nMUL R1, R2, #3").unwrap_err();
+    assert!(error.contains("invalid register #3"));
+}

@@ -1,5 +1,6 @@
 #include "virt16.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -40,7 +41,8 @@ enum Opcode : unsigned char
     JC = 0x1B,
     EI = 0x1C,
     DI = 0x1D,
-    RETI = 0x1E
+    RETI = 0x1E,
+    MATHXT = 0x1F
 };
 
 // Instruction layout: [OPCODE:5][X:5][Y:5][Z:5][IMM/ADDR:16] — big-endian, MSB first.
@@ -64,6 +66,31 @@ enum Opcode : unsigned char
 {
     return static_cast<unsigned short>(instr & 0x0000FFFFu);
 }
+
+constexpr unsigned short math_result(unsigned int op, unsigned int lhs, unsigned int rhs)
+{
+    const int32_t signed_lhs = static_cast<int32_t>(lhs) - (lhs >= 0x8000 ? 0x10000 : 0);
+    const int32_t signed_rhs = static_cast<int32_t>(rhs) - (rhs >= 0x8000 ? 0x10000 : 0);
+    switch (op)
+    {
+    case 0: return static_cast<unsigned short>(lhs * rhs);
+    case 1: return static_cast<unsigned short>(static_cast<uint32_t>(signed_lhs * signed_rhs) >> 16);
+    case 2: return static_cast<unsigned short>((lhs * rhs) >> 16);
+    case 3: return rhs ? static_cast<unsigned short>(signed_lhs / signed_rhs) : 0xFFFF;
+    case 4: return rhs ? static_cast<unsigned short>(lhs / rhs) : 0xFFFF;
+    case 5: return rhs ? static_cast<unsigned short>(signed_lhs % signed_rhs) : lhs;
+    case 6: return rhs ? static_cast<unsigned short>(lhs % rhs) : lhs;
+    default: return 0;
+    }
+}
+
+static_assert(math_result(0, 0xFFFF, 2) == 0xFFFE);
+static_assert(math_result(1, 0xFFFF, 2) == 0xFFFF && math_result(2, 0xFFFF, 2) == 1);
+static_assert(math_result(3, 0xFFF9, 3) == 0xFFFE && math_result(5, 0xFFF9, 3) == 0xFFFF);
+static_assert(math_result(4, 0xFFF9, 3) == 21843 && math_result(6, 0xFFF9, 3) == 0);
+static_assert(math_result(3, 0x8000, 0xFFFF) == 0x8000 && math_result(5, 0x8000, 0xFFFF) == 0);
+static_assert(math_result(3, 42, 0) == 0xFFFF && math_result(4, 42, 0) == 0xFFFF);
+static_assert(math_result(5, 42, 0) == 42 && math_result(6, 42, 0) == 42);
 
 } // anonymous namespace
 
@@ -318,6 +345,22 @@ void virt16::step()
         registers[SP]++;
         i = true;
         break;
+
+    case MATHXT:
+    {
+        X = field_x(instr);
+        Y = field_y(instr);
+        Z = field_z(instr);
+        const unsigned int operation = instr & 0xFFF;
+        if (operation > 6)
+        {
+            stop();
+            pc -= 2;
+        }
+        else
+            registers[X] = math_result(operation, registers[Y], registers[Z]);
+        break;
+    }
 
     case NOP:
         break;

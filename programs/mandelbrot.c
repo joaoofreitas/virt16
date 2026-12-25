@@ -1,3 +1,4 @@
+/* Compile with -mvirt16b-m to use hardware multiplication. */
 #define DISPLAY (*(volatile unsigned int *)0xFF00)
 #define INPUT_DATA (*(volatile unsigned int *)0xFF05)
 #define INPUT_STATUS (*(volatile unsigned int *)0xFF06)

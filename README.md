@@ -55,6 +55,15 @@ virt16cc c_test.c -o c_test_gen.asm
 virt16as c_test_gen.asm
 ```
 
+For Virt16b-M math instructions, pass `-mvirt16b-m` to `virt16cc` when
+compiling an existing C program, then assemble it as usual. The default
+`-mvirt16b` target keeps compatibility with the original processor.
+
+```sh
+virt16cc -mvirt16b-m mandelbrot.c -o mandelbrot.asm
+virt16as mandelbrot.asm
+```
+
 In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc`,
 `assembler`/`virt16as` and `virt16vm` to your PATH. Both assembler commands
 run the Rust assembler built above. Build the VM first, then
@@ -69,6 +78,7 @@ simple filename as above. See the [assembler guide](virt16as/README.md) and
 | Program | Purpose |
 |---------|---------|
 | `programs/test.asm` | Instruction and stack tests |
+| `programs/math_test.asm` | Virt16b-M arithmetic and edge-case tests |
 | `programs/io_test.asm` | I/O page, timer and A-register tests |
 | `programs/interrupt_test.asm` | Timer interrupt tests |
 | `programs/c_test.c` | C arithmetic, calls, memory and timer tests |
@@ -182,6 +192,25 @@ definitions (e.g. `LOAD R0, #%IO_DISP`).
 - `DI`: Disable interrupts (clears I flag)
 - `RETI`: Return from interrupt (like RET, but also sets I flag)
 
+### Extended arithmetic (Virt16b-M)
+
+The `MATHXT` opcode `0x1F` encodes register-only operations as
+`[opcode:5][X:5][Y:5][Z:5][operation:12]`:
+
+| Instruction | Operation code | Result in X |
+|-------------|----------------|-------------|
+| `MUL X, Y, Z` | 0 | Low 16 bits of Y × Z |
+| `MULH X, Y, Z` | 1 | High 16 bits of signed Y × Z |
+| `MULHU X, Y, Z` | 2 | High 16 bits of unsigned Y × Z |
+| `DIV X, Y, Z` / `DIVU X, Y, Z` | 3 / 4 | Signed / unsigned quotient |
+| `REM X, Y, Z` / `REMU X, Y, Z` | 5 / 6 | Signed / unsigned remainder |
+
+These instructions leave flags unchanged. Signed division rounds toward zero;
+the remainder has the dividend's sign. Division by zero yields `0xFFFF` for
+the quotient and the dividend for the remainder. Signed `0x8000 / -1` yields
+`0x8000` with remainder zero. Other operation codes halt like `HLT`. Load
+constants into registers before using these instructions.
+
 ## Virtual Machine
 
 #### Graphics
@@ -201,6 +230,6 @@ This project incorporates portions of the [Dear ImGui](https://github.com/ocornu
 ## Versions
 - **virt16a** (tag `virt16a`): the original architecture. The display base, timer, interrupt vectors and peripherals (`DISP`, `TIME`, `TPER`, `TVEC`, `KVEC`, `P1`-`P4`) are special registers inside the CPU register file, and input is delivered through `P1`.
 - **virt16b** (current, tag `virt16b`): peripherals move out of the register file into a memory-mapped I/O page at `0xFF00`. The CPU keeps only `R0`-`R15`, `SP` and `A`, which makes the design simpler to implement in hardware (e.g. on an FPGA) and lets new devices be added without changing the CPU. Programs written for virt16a must be updated: register names such as `DISP` or `TPER` are replaced by `LOAD` / `STORE` to the I/O addresses, and `A` is re-encoded as `0x11`.
-- **virt16b-m** (in development): a proposed math extension adding multiplication and division instructions while retaining 32-bit instructions and compatibility with virt16b programs.
+- **virt16b-m** (in development): extends virt16b with multiplication and division instructions while retaining 32-bit instructions and compatibility with virt16b programs.
 
 virt16a was mostly written by hand in 2023, apart from a few snippets. virt16b was developed with AI assistance.
