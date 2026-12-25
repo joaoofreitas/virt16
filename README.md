@@ -201,5 +201,6 @@ This project incorporates portions of the [Dear ImGui](https://github.com/ocornu
 ## Versions
 - **virt16a** (tag `virt16a`): the original architecture. The display base, timer, interrupt vectors and peripherals (`DISP`, `TIME`, `TPER`, `TVEC`, `KVEC`, `P1`-`P4`) are special registers inside the CPU register file, and input is delivered through `P1`.
 - **virt16b** (current, tag `virt16b`): peripherals move out of the register file into a memory-mapped I/O page at `0xFF00`. The CPU keeps only `R0`-`R15`, `SP` and `A`, which makes the design simpler to implement in hardware (e.g. on an FPGA) and lets new devices be added without changing the CPU. Programs written for virt16a must be updated: register names such as `DISP` or `TPER` are replaced by `LOAD` / `STORE` to the I/O addresses, and `A` is re-encoded as `0x11`.
+- **virt16b-m** (in development): a proposed math extension adding multiplication and division instructions while retaining 32-bit instructions and compatibility with virt16b programs.
 
 virt16a was mostly written by hand in 2023, apart from a few snippets. virt16b was developed with AI assistance.
