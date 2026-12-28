@@ -83,6 +83,7 @@ simple filename as above. See the [assembler guide](virt16as/README.md) and
 | `programs/interrupt_test.asm` | Timer interrupt tests |
 | `programs/c_test.c` | C arithmetic, calls, memory and timer tests |
 | `programs/hello.asm`, `hello_c.c` | Console examples |
+| `programs/printf_demo.c` | Formatted output example |
 | `programs/cube.asm`, `cube_c.c` | Animated graphics examples |
 | `programs/mandelbrot.c` | Color Mandelbrot explorer |
 | `programs/pi.c` | Fixed-point pi approximation |
@@ -91,7 +92,8 @@ simple filename as above. See the [assembler guide](virt16as/README.md) and
 For Mandelbrot, compile and assemble `mandelbrot.c` like `c_test.c`, select
 Graphics mode, and use the hex keyboard: `2`/`8` pan up/down, `4`/`6` pan
 left/right, `5` zooms in, `0` zooms out, and `F` resets the view. Rendering
-uses the display's 12-bit RGB colors; zoom is limited by fixed-point precision.
+uses the display's 12-bit RGB colors; zoom stops at a Q10 step of 1, the
+smallest representable step.
 
 With the compiler checkout present, `make -C virt16cc test` runs the
 compiler tests, examples and assembly tests on the headless VM. The compiler

@@ -2,7 +2,7 @@
 #include "virt16.h"
 #include <stdint.h>
 
-static void print(uint16_t n, long value)
+void print(uint16_t n, long value)
 {
     virt16_print("n=");
     virt16_print_int(n);

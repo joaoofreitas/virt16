@@ -8,7 +8,7 @@ int fib(int n)
     return fib(n - 1) + fib(n - 2);
 }
 
-static volatile int timer_tick;
+volatile int timer_tick;
 
 VIRT16_ISR void timer_isr(void)
 {

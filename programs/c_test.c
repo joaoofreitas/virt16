@@ -5,29 +5,29 @@
 #define VIRT16_CONSOLE_UART
 #include "virt16.h"
 
-static int failures;
+int failures;
 
-static void report(const char *label, int ok) {
+void report(const char *label, int ok) {
     virt16_print(label);
     virt16_print(ok ? " : PASS\n" : " : FAIL\n");
     failures += !ok;
 }
 
-static int fib(int n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
+int fib(int n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
 
 struct point { int x; long y; };
 
-static struct point shift(struct point p, int dx, long dy) {
+struct point shift(struct point p, int dx, long dy) {
     p.x += dx;
     p.y += dy;
     return p;
 }
 
-static int twice(int x) { return x * 2; }
-static int negate(int x) { return -x; }
-static int (*ops[])(int) = {twice, negate};
+int twice(int x) { return x * 2; }
+int negate(int x) { return -x; }
+int (*ops[])(int) = {twice, negate};
 
-static long sum(int n, ...) {
+long sum(int n, ...) {
     va_list ap;
     va_start(ap, n);
     long total = 0;
@@ -37,7 +37,7 @@ static long sum(int n, ...) {
     return total;
 }
 
-static int classify(int c) {
+int classify(int c) {
     switch (c) {
     case '0' ... '9': return 1;
     case 'a' ... 'z': return 2;
@@ -46,7 +46,7 @@ static int classify(int c) {
     }
 }
 
-static volatile int ticks;
+volatile int ticks;
 
 VIRT16_ISR void on_timer(void) {
     ++ticks;

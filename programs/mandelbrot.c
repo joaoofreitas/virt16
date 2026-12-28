@@ -9,7 +9,7 @@
 #define BUFFER_1 ((volatile unsigned int*)0x3C00)
 
 /* Q10 coordinates; each display color is 0xRGB0. */
-static const unsigned int colors[16] = {0x0130,
+const unsigned int colors[16] = {0x0130,
                                         0x0250,
                                         0x0370,
                                         0x0490,
@@ -26,7 +26,7 @@ static const unsigned int colors[16] = {0x0130,
                                         0xC300,
                                         0x7000};
 
-static unsigned int pixel(int cr, int ci)
+unsigned int pixel(int cr, int ci)
 {
     int zr = 0;
     int zi = 0;

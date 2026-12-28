@@ -17,8 +17,8 @@
 #include "ui.hpp"
 #include "vm/virt16.hpp"
 
-static constexpr int WINDOW_WIDTH = 1280;
-static constexpr int WINDOW_HEIGHT = 720;
+constexpr int WINDOW_WIDTH = 1280;
+constexpr int WINDOW_HEIGHT = 720;
 
 /// GLFW error callback — prints the error code and description to stderr.
 /// @param error GLFW error code

@@ -3,7 +3,7 @@
 #define VRAM_0 ((volatile unsigned short*)0x3000)
 #define VRAM_1 ((volatile unsigned short*)0x3400)
 
-static volatile int frame_ready;
+volatile int frame_ready;
 
 VIRT16_ISR void timer_isr(void)
 {
@@ -11,13 +11,13 @@ VIRT16_ISR void timer_isr(void)
 }
 
 /* Q7 sine for one quadrant of a 256-step turn. */
-static const short quarter[65] = {
+const short quarter[65] = {
     0, 3, 6, 9, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46,
     49, 52, 55, 58, 60, 63, 66, 68, 71, 74, 76, 79, 81, 84, 86, 88,
     91, 93, 95, 97, 99, 101, 103, 105, 106, 108, 110, 111, 113, 114, 116, 117,
     118, 119, 121, 122, 122, 123, 124, 125, 126, 126, 127, 127, 127, 128, 128, 128, 128};
 
-static short sine(int angle)
+short sine(int angle)
 {
     int index = angle & 63;
     short value = quarter[(angle & 64) ? 64 - index : index];
@@ -25,11 +25,11 @@ static short sine(int angle)
 }
 
 /* Vertices: 8 corners, 16-bit signed (Match ASM 0xFFF8 = -8) */
-static short vertices[8][3] = {
+short vertices[8][3] = {
     {-8, -8, -8}, {8, -8, -8}, {8, 8, -8}, {-8, 8, -8}, {-8, -8, 8}, {8, -8, 8}, {8, 8, 8}, {-8, 8, 8}};
 
 /* Edges: 12 pairs of vertex indices */
-static unsigned char edges[12][2] = {
+unsigned char edges[12][2] = {
     {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
 
 /* Q7 Fixed-point multiply: (a * b) >> 7

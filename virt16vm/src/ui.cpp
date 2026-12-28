@@ -8,11 +8,11 @@
 #include <fstream>
 #include <string>
 
-static constexpr int DISPLAY_PIXELS = 32; // graphics canvas is 32x32 pixels
-static constexpr int UPSCALE = 16;        // each graphics pixel is 16x16 screen pixels
-static constexpr int CONSOLE_CHARS = 16;  // console grid is 16x16 characters
-static constexpr int CHAR_PIXELS = 8;     // each character glyph is 8x8 pixels
-static constexpr int UPSCALE_CONSOLE = 4; // each glyph pixel is 4x4 screen pixels
+constexpr int DISPLAY_PIXELS = 32; // graphics canvas is 32x32 pixels
+constexpr int UPSCALE = 16;        // each graphics pixel is 16x16 screen pixels
+constexpr int CONSOLE_CHARS = 16;  // console grid is 16x16 characters
+constexpr int CHAR_PIXELS = 8;     // each character glyph is 8x8 pixels
+constexpr int UPSCALE_CONSOLE = 4; // each glyph pixel is 4x4 screen pixels
 
 /// Reads a .debug file matching the given .bin path and stores the lines in out.
 /// @param bin_path path to the loaded .bin file
