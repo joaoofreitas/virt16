@@ -285,7 +285,7 @@ static void render_graphics_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
 }
 
 /// Draws the 16x16 text console canvas by reading character codes and font data from VM memory.
-/// Character buffer: 0x2900. Font base: 0x3100 (4 words per glyph, ASCII 32–127).
+/// IO_CON points to the character buffer and IO_FONT to the font (4 words per glyph, ASCII 32–127).
 /// @param vm the running VM instance
 /// @param canvas_pos top-left screen position of the canvas
 static void render_console_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
@@ -302,17 +302,18 @@ static void render_console_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
     {
         for (int cx = 0; cx < CONSOLE_CHARS; ++cx)
         {
-            const unsigned short ch = vm->memory[0x2900 + cy * CONSOLE_CHARS + cx];
+            const unsigned short ch =
+                vm->memory[static_cast<unsigned short>(vm->memory[Virt16::IO_CON] + cy * CONSOLE_CHARS + cx)];
             if (ch < 32 || ch > 127)
                 continue;
 
             // Each glyph occupies 4 words starting at font_addr.
             // Each word holds two rows of 8 pixels: high byte = row N, low byte = row N+1.
-            const unsigned short font_addr = 0x3100 + (ch - 32) * 4;
+            const unsigned short font_addr = vm->memory[Virt16::IO_FONT] + (ch - 32) * 4;
             unsigned char rows[8];
             for (int w = 0; w < 4; ++w)
             {
-                const unsigned short word = vm->memory[font_addr + w];
+                const unsigned short word = vm->memory[static_cast<unsigned short>(font_addr + w)];
                 rows[w * 2] = (word & 0xFF00) >> 8;
                 rows[w * 2 + 1] = (word & 0x00FF);
             }

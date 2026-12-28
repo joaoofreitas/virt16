@@ -111,9 +111,9 @@ submodule reference in this repository.
 | Range | Purpose |
 |-------|---------|
 | `0x0000` - `0x28FF` | Program and general data |
-| `0x2900` - `0x29FF` | Console character buffer (16x16) |
+| `0x2900` - `0x29FF` | Console character buffer (16x16, default `IO_CON`) |
 | `0x3000` - `0x3FFF` | Display memory (default display base) |
-| `0x3100` | Font data (console mode) |
+| `0x3100` - `0x327F` | Console font (default `IO_FONT`) |
 | `0xFF00` - `0xFFFF` | Memory-mapped I/O page |
 
 ## Memory-Mapped I/O
@@ -137,6 +137,8 @@ definitions (e.g. `LOAD R0, #%IO_DISP`).
 | `0xFF06` | `IO_IN_STATUS` | Bit 0 set when `IO_IN_DATA` holds unread data |
 | `0xFF07` | `IO_UART_TX` | Write the low 8 bits to UART transmit |
 | `0xFF08` | `IO_UART_STATUS` | Bit 0: transmit ready (read-only) |
+| `0xFF09` | `IO_CON` | Console buffer address (reset: `0x2900`) |
+| `0xFF0A` | `IO_FONT` | Console font address (reset: `0x3100`) |
 
 ## Registers
 - **State Registers**:
@@ -220,8 +222,11 @@ constants into registers before using these instructions.
 
 #### Console
 - **Grid**: 16x16 grid of text
-- **Font Address**: 0x3100 (Font should be loaded here)
-- **Console Interaction Memory**: Starts at 0x2900
+- **Console buffer**: 256 words, one ASCII code each, at the address in `IO_CON` (default `0x2900`)
+- **Font**: 4 words per glyph, ASCII 32-127, at the address in `IO_FONT` (default `0x3100`)
+
+The Monitor tab's Toggle button switches between graphics and console views.
+This is a VM display choice, not a program-controlled hardware mode.
 
 #### Acknowledgements
 

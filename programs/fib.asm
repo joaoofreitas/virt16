@@ -468,7 +468,8 @@
     ADD R0, R12, R0
     LOAD R13, #0
     STORE R0, R13
-    LOAD R0, #10496
+    LOAD R0, #65289
+    LOAD R0, R0
     LOAD R2, #65534
     ADD R2, R12, R2
     STORE R2, R0
@@ -595,7 +596,8 @@
     ADD R0, R12, R0
     LOAD R13, #0
     STORE R0, R13
-    LOAD R0, #10496
+    LOAD R0, #65289
+    LOAD R0, R0
     LOAD R2, #65533
     ADD R2, R12, R2
     STORE R2, R0
@@ -770,7 +772,8 @@
     ADD R0, R12, R0
     LOAD R13, #0
     STORE R0, R13
-    LOAD R0, #10496
+    LOAD R0, #65289
+    LOAD R0, R0
     LOAD R2, #65534
     ADD R2, R12, R2
     STORE R2, R0

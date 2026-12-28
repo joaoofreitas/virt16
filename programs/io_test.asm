@@ -6,6 +6,7 @@
 ;   Row 2  TIME     — IO_TIME counts one per instruction and can be reset
 ;   Row 3  IN IDLE  — IO_IN_STATUS reads 0 with no pending input
 ;   Row 4  STK TOP  — a stack at 0xFF00 grows down without touching I/O
+;   Row 5  VIDEO    — IO_CON and IO_FONT reset values and writes
 ;
 ; R0 and mem[0x0300] on exit: 0xBEEF = all pass, 0xDEAD = a failure.
 
@@ -17,6 +18,7 @@
 .PLACE 0x2920 "TIME            "
 .PLACE 0x2930 "IN IDLE         "
 .PLACE 0x2940 "STK TOP         "
+.PLACE 0x2950 "VIDEO           "
 .PLACE 0x2A00 " : PASS"
 .PLACE 0x2A08 " : FAIL"
 
@@ -103,8 +105,33 @@
     LOAD R2, R0
     @CHECK R2, #0x3000, .t4_fail
     CALL .pass
-    JMP .done
+    JMP .t5
 .t4_fail:
+    CALL .fail
+
+.t5:
+    LOAD R12, #0x2958
+    LOAD R0, #%IO_CON
+    LOAD R1, R0
+    @CHECK R1, #0x2900, .t5_fail
+    LOAD R1, #0x2B00
+    STORE R0, R1
+    LOAD R2, R0
+    LOAD R1, #0x2900
+    STORE R0, R1
+    @CHECK R2, #0x2B00, .t5_fail
+    LOAD R0, #%IO_FONT
+    LOAD R1, R0
+    @CHECK R1, #0x3100, .t5_fail
+    LOAD R1, #0x3500
+    STORE R0, R1
+    LOAD R2, R0
+    LOAD R1, #0x3100
+    STORE R0, R1
+    @CHECK R2, #0x3500, .t5_fail
+    CALL .pass
+    JMP .done
+.t5_fail:
     CALL .fail
 
 .done:

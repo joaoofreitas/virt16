@@ -45,9 +45,13 @@ enum IoAddress : unsigned short
     IO_IN_STATUS = 0xFF06, // bit 0 set when IO_IN_DATA holds unread data
     IO_UART_TX = 0xFF07,   // write low byte to UART
     IO_UART_STATUS = 0xFF08, // bit 0: transmit ready (read-only)
+    IO_CON = 0xFF09,       // console character buffer address (reset: 0x2900)
+    IO_FONT = 0xFF0A,      // console font address (reset: 0x3100)
 };
 
 inline constexpr unsigned short DISP_RESET = 0x3000;
+inline constexpr unsigned short CON_RESET = 0x2900;
+inline constexpr unsigned short FONT_RESET = 0x3100;
 
 class virt16
 {

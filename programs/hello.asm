@@ -1,10 +1,10 @@
 ; hello.asm — displays "Hello World!" on the 16x16 console
 ;
-; Console character buffer starts at 0x2900 (16x16 = 256 words).
-; Font data starts at 0x3100 (4 words per glyph, ASCII 32-127).
+; The console buffer (IO_CON) defaults to 0x2900 (16x16 = 256 words).
+; The font (IO_FONT) defaults to 0x3100 (4 words per glyph, ASCII 32-127).
 ; Each console cell stores one ASCII code as a 16-bit word.
 ;
-; Load this .bin in the VM, then switch to Console mode in the Monitor tab.
+; Load this .bin in the VM, then select Console mode in the Monitor tab.
 
 @import "lib/io.asm"
 

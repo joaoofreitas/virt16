@@ -16,3 +16,5 @@
 @define IO_IN_STATUS 0xFF06   ; bit 0 = unread input data
 @define IO_UART_TX 0xFF07     ; write low byte to UART
 @define IO_UART_STATUS 0xFF08 ; bit 0 = transmit ready
+@define IO_CON 0xFF09         ; console buffer address (reset: 0x2900)
+@define IO_FONT 0xFF0A        ; console font address (reset: 0x3100)

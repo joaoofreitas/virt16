@@ -105,6 +105,8 @@ void virt16::reset()
     z = g = l = e = c = i = false;
     timer_pending = input_pending = false;
     memory[IO_DISP] = DISP_RESET;
+    memory[IO_CON] = CON_RESET;
+    memory[IO_FONT] = FONT_RESET;
     memory[IO_UART_STATUS] = 1;
 }
 
