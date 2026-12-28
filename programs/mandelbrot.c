@@ -1,4 +1,5 @@
 #define VIRT16_CONSOLE_UART
+#include <stdio.h>
 #include <virt16.h>
 
 /* Compile with -mvirt16b-m to use hardware multiplication. */
@@ -10,21 +11,21 @@
 
 /* Q10 coordinates; each display color is 0xRGB0. */
 const unsigned int colors[16] = {0x0130,
-                                        0x0250,
-                                        0x0370,
-                                        0x0490,
-                                        0x05B0,
-                                        0x07D0,
-                                        0x0AF0,
-                                        0x0DF0,
-                                        0x3FF0,
-                                        0x8FF0,
-                                        0xFFF0,
-                                        0xFE90,
-                                        0xFC40,
-                                        0xF800,
-                                        0xC300,
-                                        0x7000};
+                                 0x0250,
+                                 0x0370,
+                                 0x0490,
+                                 0x05B0,
+                                 0x07D0,
+                                 0x0AF0,
+                                 0x0DF0,
+                                 0x3FF0,
+                                 0x8FF0,
+                                 0xFFF0,
+                                 0xFE90,
+                                 0xFC40,
+                                 0xF800,
+                                 0xC300,
+                                 0x7000};
 
 unsigned int pixel(int cr, int ci)
 {
@@ -36,9 +37,7 @@ unsigned int pixel(int cr, int ci)
         long ii = (long)zi * zi;
         if (rr + ii > 4194304L)
         {
-            virt16_print("calculated color: ");
-            virt16_print_int(colors[n & 15]);
-            virt16_putchar('\n');
+            printf("calculated color hex: 0x%04X\n", colors[n & 15]);
             return colors[n & 15];
         }
         zi = (int)(((long)zr * zi) >> 9) + ci;
