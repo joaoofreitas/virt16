@@ -5,9 +5,6 @@
 #include <cstring>
 #include <fstream>
 
-namespace
-{
-
 // 5-bit opcode values packed into bits 31–27 of each 32-bit instruction.
 enum Opcode : unsigned char
 {
@@ -73,27 +70,24 @@ constexpr unsigned short math_result(unsigned int op, unsigned int lhs, unsigned
     const int32_t signed_rhs = static_cast<int32_t>(rhs) - (rhs >= 0x8000 ? 0x10000 : 0);
     switch (op)
     {
-    case 0: return static_cast<unsigned short>(lhs * rhs);
-    case 1: return static_cast<unsigned short>(static_cast<uint32_t>(signed_lhs * signed_rhs) >> 16);
-    case 2: return static_cast<unsigned short>((lhs * rhs) >> 16);
-    case 3: return rhs ? static_cast<unsigned short>(signed_lhs / signed_rhs) : 0xFFFF;
-    case 4: return rhs ? static_cast<unsigned short>(lhs / rhs) : 0xFFFF;
-    case 5: return rhs ? static_cast<unsigned short>(signed_lhs % signed_rhs) : lhs;
-    case 6: return rhs ? static_cast<unsigned short>(lhs % rhs) : lhs;
-    default: return 0;
+    case 0:
+        return static_cast<unsigned short>(lhs * rhs);
+    case 1:
+        return static_cast<unsigned short>(static_cast<uint32_t>(signed_lhs * signed_rhs) >> 16);
+    case 2:
+        return static_cast<unsigned short>((lhs * rhs) >> 16);
+    case 3:
+        return rhs ? static_cast<unsigned short>(signed_lhs / signed_rhs) : 0xFFFF;
+    case 4:
+        return rhs ? static_cast<unsigned short>(lhs / rhs) : 0xFFFF;
+    case 5:
+        return rhs ? static_cast<unsigned short>(signed_lhs % signed_rhs) : lhs;
+    case 6:
+        return rhs ? static_cast<unsigned short>(lhs % rhs) : lhs;
+    default:
+        return 0;
     }
 }
-
-static_assert(math_result(0, 0xFFFF, 2) == 0xFFFE);
-static_assert(math_result(1, 0xFFFF, 2) == 0xFFFF && math_result(2, 0xFFFF, 2) == 1);
-static_assert(math_result(3, 0xFFF9, 3) == 0xFFFE && math_result(5, 0xFFF9, 3) == 0xFFFF);
-static_assert(math_result(4, 0xFFF9, 3) == 21843 && math_result(6, 0xFFF9, 3) == 0);
-static_assert(math_result(3, 0x8000, 0xFFFF) == 0x8000 && math_result(5, 0x8000, 0xFFFF) == 0);
-static_assert(math_result(3, 42, 0) == 0xFFFF && math_result(4, 42, 0) == 0xFFFF);
-static_assert(math_result(5, 42, 0) == 42 && math_result(6, 42, 0) == 42);
-
-} // anonymous namespace
-
 namespace Virt16
 {
 

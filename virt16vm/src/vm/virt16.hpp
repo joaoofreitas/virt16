@@ -3,7 +3,16 @@
 namespace Virt16
 {
 
-inline constexpr int MEMORY_SIZE = 65536;
+constexpr int MEMORY_SIZE = 65536;
+
+/// Human-readable names for each register, indexed by Registers enum value.
+constexpr const char* register_names[] = {
+    "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "SP", "A"};
+
+/// Reset values for memory-mapped I/O registers. (VM Specific)
+constexpr unsigned short DISP_RESET = 0x3000;
+constexpr unsigned short CON_RESET = 0x2900;
+constexpr unsigned short FONT_RESET = 0x3100;
 
 /// CPU register indices used to address the registers array.
 enum Registers
@@ -29,29 +38,21 @@ enum Registers
     REGISTER_COUNT
 };
 
-/// Human-readable names for each register, indexed by Registers enum value.
-inline constexpr const char* register_names[] = {
-    "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "SP", "A"};
-
 /// Memory-mapped I/O addresses. Peripherals live in the I/O page at 0xFF00-0xFFFF.
 enum IoAddress : unsigned short
 {
-    IO_DISP = 0xFF00,      // display base address in VRAM (reset: 0x3000)
-    IO_TIME = 0xFF01,      // timer counter, incremented once per instruction
-    IO_TPER = 0xFF02,      // timer period: TIME resets and fires when TIME == TPER; 0 = disabled
-    IO_TVEC = 0xFF03,      // timer interrupt service routine address
-    IO_IVEC = 0xFF04,      // input interrupt service routine address
-    IO_IN_DATA = 0xFF05,   // input device data; a LOAD from here clears IO_IN_STATUS and the pending interrupt
-    IO_IN_STATUS = 0xFF06, // bit 0 set when IO_IN_DATA holds unread data
-    IO_UART_TX = 0xFF07,   // write low byte to UART
+    IO_DISP = 0xFF00,        // display base address in VRAM (reset: 0x3000)
+    IO_TIME = 0xFF01,        // timer counter, incremented once per instruction
+    IO_TPER = 0xFF02,        // timer period: TIME resets and fires when TIME == TPER; 0 = disabled
+    IO_TVEC = 0xFF03,        // timer interrupt service routine address
+    IO_IVEC = 0xFF04,        // input interrupt service routine address
+    IO_IN_DATA = 0xFF05,     // input device data; a LOAD from here clears IO_IN_STATUS and the pending interrupt
+    IO_IN_STATUS = 0xFF06,   // bit 0 set when IO_IN_DATA holds unread data
+    IO_UART_TX = 0xFF07,     // write low byte to UART
     IO_UART_STATUS = 0xFF08, // bit 0: transmit ready (read-only)
-    IO_CON = 0xFF09,       // console character buffer address (reset: 0x2900)
-    IO_FONT = 0xFF0A,      // console font address (reset: 0x3100)
+    IO_CON = 0xFF09,         // console character buffer address (reset: 0x2900)
+    IO_FONT = 0xFF0A,        // console font address (reset: 0x3100)
 };
-
-inline constexpr unsigned short DISP_RESET = 0x3000;
-inline constexpr unsigned short CON_RESET = 0x2900;
-inline constexpr unsigned short FONT_RESET = 0x3100;
 
 class virt16
 {
