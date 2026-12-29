@@ -26,12 +26,12 @@ cargo build --manifest-path virt16as/Cargo.toml
 
 # Assemble an instruction test.
 cd programs
-../tools/bin/virt16as test.asm
+../tools/bin/virt16as tests/instructions.asm
 cd ..
 ./virt16vm/build/virt16_vm
 ```
 
-In the VM, choose **Load ROM**, select `programs/build/test.bin`, then open
+In the VM, choose **Load ROM**, select `programs/build/instructions.bin`, then open
 **Monitor**, switch to **Console** and press **Run**. Reset *before* loading
 another ROM. Each test row should say `PASS`.
 
@@ -51,8 +51,8 @@ source ./virt16env
 
 # Compile and assemble a C test program
 cd programs
-virt16cc c_test.c -o c_test_gen.asm
-virt16as c_test_gen.asm
+virt16cc tests/c_features.c -o c_features_gen.asm
+virt16as c_features_gen.asm
 ```
 
 For Virt16b-M math instructions, pass `-mvirt16b-m` to `virt16cc` when
@@ -68,7 +68,7 @@ In Bash or Zsh, `source ./virt16env` adds `chibicc`/`virt16cc`,
 `assembler`/`virt16as` and `virt16vm` to your PATH. Both assembler commands
 run the Rust assembler built above. Build the VM first, then
 run `virt16vm` to open it. Run `virt16deactivate` to restore your PATH.
-Load `programs/build/c_test_gen.bin` the same way. The assembler writes its
+Load `programs/build/c_features_gen.bin` the same way. The assembler writes its
 `.bin`, `.debug` and `.data` files to `build/` in the current directory; use a
 simple filename as above. See the [assembler guide](virt16as/README.md) and
 [compiler guide](virt16cc/README.md) for details.
@@ -77,22 +77,22 @@ simple filename as above. See the [assembler guide](virt16as/README.md) and
 
 | Program | Purpose |
 |---------|---------|
-| `programs/test.asm` | Instruction and stack tests |
-| `programs/math_test.asm` | Virt16b-M arithmetic and edge-case tests |
-| `programs/io_test.asm` | I/O page, timer and A-register tests |
-| `programs/interrupt_test.asm` | Timer interrupt tests |
-| `programs/c_test.c` | C arithmetic, calls, memory and timer tests |
-| `programs/hello.asm`, `hello_c.c` | Console examples |
-| `programs/printf_demo.c` | Formatted output example |
-| `programs/strings_demo.c`, `text_stats.c` | String manipulation and character classification |
-| `programs/alloc_demo.c` | Dynamic memory allocation example |
-| `programs/cube.asm`, `cube_c.c` | Animated graphics examples |
+| `programs/tests/instructions.asm` | Instruction and stack tests |
+| `programs/tests/math.asm` | Virt16b-M arithmetic and edge-case tests |
+| `programs/tests/io_test.asm` | I/O page, timer and A-register tests |
+| `programs/tests/interrupt.asm` | Timer interrupt tests |
+| `programs/tests/c_features.c` | C arithmetic, calls, memory and timer tests |
+| `programs/hello.asm` | Console example |
+| `programs/demo/printf.c` | Formatted output example |
+| `programs/demo/strings.c`, `text_manipulation.c` | String manipulation and character classification |
+| `programs/demo/allocs.c` | Dynamic memory allocation example |
+| `programs/asmcube.asm`, `cube.c` | Animated graphics examples |
 | `programs/mandelbrot.c` | Color Mandelbrot explorer |
 | `programs/pi.c` | Fixed-point pi approximation |
-| `programs/fibonacci.c` | Fibonnacci number calculation |
-| `programs/fib.c`, `long_demo.c` | Timer and 32-bit arithmetic examples |
+| `programs/fibonacci.c` | Fibonacci number calculation |
+| `programs/demo/long.c` | 32-bit arithmetic example |
 
-For Mandelbrot, compile and assemble `mandelbrot.c` like `c_test.c`, select
+For Mandelbrot, compile and assemble `mandelbrot.c` like `c_features.c`, select
 Graphics mode, and use the hex keyboard: `2`/`8` pan up/down, `4`/`6` pan
 left/right, `5` zooms in, `0` zooms out, and `F` resets the view. Rendering
 uses the display's 12-bit RGB colors; zoom stops at a Q10 step of 1, the

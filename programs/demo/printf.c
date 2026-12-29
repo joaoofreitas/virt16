@@ -1,3 +1,4 @@
+/* Demonstrates printf with integer, long, string and character formats. */
 #include <stdio.h>
 
 int main(void)

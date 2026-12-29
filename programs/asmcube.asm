@@ -1,4 +1,4 @@
-; cube.asm — rotating wireframe cube on 32x32 graphics display
+; asmcube.asm — rotating wireframe cube on 32x32 graphics display
 ;
 ; Rotates a unit cube around both Y and X axes using Q7 fixed-point math.
 ; Sin/cos lookup tables and signed multiply come from the math library.

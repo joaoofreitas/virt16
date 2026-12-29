@@ -1,38 +1,38 @@
-; test.asm — full instruction set test bench with console output
+; instructions.asm - instruction set test bench with console output
 ;
 ; Runs all 16 test groups and prints results on the 16x16 console.
 ; Switch to Console mode in the Monitor tab after loading.
 ;
 ; Console layout (each row: 8-char label + " : PASS" or " : FAIL"):
-;   Row  0  LOAD MOV  — LOAD imm, MOV, INC, DEC, NOP
-;   Row  1  ADD SUB   — ADD, SUB, Z from arithmetic
-;   Row  2  BITWISE   — AND, OR, XOR, NOT, SHL, SHR
-;   Row  3  JUMP FLW  — JMP, JE, JNE, JG, JL
-;   Row  4  STACK     — PUSH/POP, CALL/RET, STORE, LOAD indirect
-;   Row  5  INC DECZ  — INC/DEC wrapping to 0 sets Z; no-wrap clears Z
-;   Row  6  ADD OVFL  — 0xFFFF+1=0x0000, Z set, result correct
-;   Row  7  SUB BORW  — 0x0000-0x0001=0xFFFF, Z clear, result correct
-;   Row  8  CARRY JC  — JC branches on C=1, stays on C=0 (ADD + SUB)
-;   Row  9  CMP ISOL  — CMP resets all flags; JG/JL "should not branch" cases
-;   Row 10  FLG PRST  — E and G flags survive an intervening LOAD
-;   Row 11  SHL EDGE  — SHL by 0, SHL overflow truncation, SHR by 8
-;   Row 12  NOT EDGE  — NOT 0x0000, NOT 0xFFFF, NOT 0xAAAA
-;   Row 13  LIFO STK  — PUSH×3 then POP×3 must yield values in reverse order
-;   Row 14  NESTCALL  — two-level CALL/RET with independent return addresses
-;   Row 15  SEQ MEM   — write then read back 4 adjacent memory cells
+;   Row  0  LOAD MOV  - LOAD imm, MOV, INC, DEC, NOP
+;   Row  1  ADD SUB   - ADD, SUB, Z from arithmetic
+;   Row  2  BITWISE   - AND, OR, XOR, NOT, SHL, SHR
+;   Row  3  JUMP FLW  - JMP, JE, JNE, JG, JL
+;   Row  4  STACK     - PUSH/POP, CALL/RET, STORE, LOAD indirect
+;   Row  5  INC DECZ  - INC/DEC wrapping to 0 sets Z; no-wrap clears Z
+;   Row  6  ADD OVFL  - 0xFFFF+1=0x0000, Z set, result correct
+;   Row  7  SUB BORW  - 0x0000-0x0001=0xFFFF, Z clear, result correct
+;   Row  8  CARRY JC  - JC branches on C=1, stays on C=0 (ADD + SUB)
+;   Row  9  CMP ISOL  - CMP resets all flags; JG/JL "should not branch" cases
+;   Row 10  FLG PRST  - E and G flags survive an intervening LOAD
+;   Row 11  SHL EDGE  - SHL by 0, SHL overflow truncation, SHR by 8
+;   Row 12  NOT EDGE  - NOT 0x0000, NOT 0xFFFF, NOT 0xAAAA
+;   Row 13  LIFO STK  - PUSH×3 then POP×3 must yield values in reverse order
+;   Row 14  NESTCALL  - two-level CALL/RET with independent return addresses
+;   Row 15  SEQ MEM   - write then read back 4 adjacent memory cells
 ;
 ; mem[0x0300] on exit: 0xBEEF = all pass, 0xDEAD = at least one failure.
 ;
 ; Register conventions:
-;   R8  — failure counter (incremented per failed test)
-;   R9  — write subroutine char scratch
-;   R12 — write subroutine destination (console cursor)
-;   R14 — result address (0x0300)
-;   R15 — EXPECT scratch
+;   R8  - failure counter (incremented per failed test)
+;   R9  - write subroutine char scratch
+;   R12 - write subroutine destination (console cursor)
+;   R14 - result address (0x0300)
+;   R15 - EXPECT scratch
 
-@import "lib/io.asm"
+@import "../lib/io.asm"
 
-@import "lib/font.asm"
+@import "../lib/font.asm"
 
 ; ── Console rows: 8-char label padded to 16 chars with spaces ─────────────────
 ; The runtime writes " : PASS" or " : FAIL" starting at label+8 (offset 0x08).
@@ -53,7 +53,7 @@
 .PLACE 0x29E0 "NESTCALL        "
 .PLACE 0x29F0 "SEQ MEM         "
 
-; ── Macros ────────────────────────────────────────────────────────────────────
+; ── Macros ───────────────────────────────────────────────────────────────────
 
 ; EXPECT_J val, lbl — assert R0 == val; jump to lbl if not
 @macro EXPECT_J [val, lbl]

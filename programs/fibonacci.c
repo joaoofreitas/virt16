@@ -1,3 +1,4 @@
+/* Prints fib(10), exercising recursion and console/UART output. */
 #define VIRT16_CONSOLE_UART
 #include "virt16.h"
 

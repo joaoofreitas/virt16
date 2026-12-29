@@ -1,11 +1,10 @@
-/* long_demo.c — tests 32-bit long arithmetic on Virt16.
-   Compile:  chibicc long_demo.c -o long_demo.asm
-   Assemble: python3 assembler/assemble.py long_demo.asm */
+/* Demonstrates 32-bit long arithmetic and comparisons on Virt16. */
 
 #define VIRT16_CONSOLE_UART
 #include "virt16.h"
 
-int main(void) {
+int main(void)
+{
     virt16_clear();
 
     /* mul: 1000 * 200 = 200000 */

@@ -1,4 +1,4 @@
-; interrupt_test.asm — timer and keyboard interrupt test bench
+; interrupt.asm — timer interrupt test bench
 ;
 ; Prints 5 rows to the 16x16 console:
 ;   Row 0  TIMER ON  — timer ISR fires when EI is active
@@ -21,9 +21,9 @@
 ;   0x0203  — ISR safe counter (test 3)
 ;   0x0204  — TPER=0 counter (test 4 — should remain 0)
 
-@import "lib/io.asm"
+@import "../lib/io.asm"
 
-@import "lib/font.asm"
+@import "../lib/font.asm"
 
 ; ── Console rows ──────────────────────────────────────────────────────────────
 .PLACE 0x2900 "TIMER ON        "

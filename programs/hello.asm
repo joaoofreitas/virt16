@@ -7,7 +7,6 @@
 ; Load this .bin in the VM, then select Console mode in the Monitor tab.
 
 @import "lib/io.asm"
-
 @import "lib/font.asm"
 
 ; Console character buffer: "Hello World!" starting at row 0, col 0.

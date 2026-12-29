@@ -10,8 +10,8 @@
 ;
 ; R0 and mem[0x0300] on exit: 0xBEEF = all pass, 0xDEAD = a failure.
 
-@import "lib/io.asm"
-@import "lib/font.asm"
+@import "../lib/io.asm"
+@import "../lib/font.asm"
 
 .PLACE 0x2900 "A REG           "
 .PLACE 0x2910 "DISP RW         "

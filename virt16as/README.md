@@ -19,7 +19,7 @@ By default, output goes to `build/` in the current working directory. To choose
 the binary's path instead:
 
 ```sh
-cargo run -- ../programs/test.asm -o build/test.bin
+cargo run -- ../programs/tests/instructions.asm -o build/instructions.bin
 ```
 
 `--output` also works in place of `-o`. Use a `.bin` extension for the binary.

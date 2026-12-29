@@ -1,7 +1,6 @@
+/* Counts character types in a string, exercising ctype classification. */
 #include <ctype.h>
 #include <stdio.h>
-
-/* Count letters, digits, spaces, and punctuation in a string. Testing ctype.h */
 
 int main(void)
 {

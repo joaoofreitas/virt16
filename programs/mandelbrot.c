@@ -1,3 +1,4 @@
+/* Interactive Mandelbrot explorer exercising fixed-point math, input and graphics. */
 #define VIRT16_CONSOLE_UART
 #include <stdio.h>
 #include <virt16.h>

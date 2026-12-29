@@ -1,3 +1,4 @@
+/* Demonstrates malloc, realloc, calloc and free with allocation failure checks. */
 #include <stdio.h>
 #include <stdlib.h>
 

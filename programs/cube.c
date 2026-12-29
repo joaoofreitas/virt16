@@ -1,3 +1,4 @@
+/* Renders a rotating cube, exercising timer interrupts and double-buffered graphics. */
 #include "virt16.h"
 
 #define VRAM_0 ((volatile unsigned short*)0x3000)
@@ -11,11 +12,10 @@ VIRT16_ISR void timer_isr(void)
 }
 
 /* Q7 sine for one quadrant of a 256-step turn. */
-const short quarter[65] = {
-    0, 3, 6, 9, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46,
-    49, 52, 55, 58, 60, 63, 66, 68, 71, 74, 76, 79, 81, 84, 86, 88,
-    91, 93, 95, 97, 99, 101, 103, 105, 106, 108, 110, 111, 113, 114, 116, 117,
-    118, 119, 121, 122, 122, 123, 124, 125, 126, 126, 127, 127, 127, 128, 128, 128, 128};
+const short quarter[65] = {0,   3,   6,   9,   13,  16,  19,  22,  25,  28,  31,  34,  37,  40,  43,  46,  49,
+                           52,  55,  58,  60,  63,  66,  68,  71,  74,  76,  79,  81,  84,  86,  88,  91,  93,
+                           95,  97,  99,  101, 103, 105, 106, 108, 110, 111, 113, 114, 116, 117, 118, 119, 121,
+                           122, 122, 123, 124, 125, 126, 126, 127, 127, 127, 128, 128, 128, 128};
 
 short sine(int angle)
 {
@@ -97,7 +97,9 @@ int main(void)
 
     while (1)
     {
-        while (!frame_ready) {}
+        while (!frame_ready)
+        {
+        }
         frame_ready = 0;
 
         clear(back);

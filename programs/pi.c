@@ -1,3 +1,4 @@
+/* Prints recursive Leibniz approximations of pi, exercising long arithmetic. */
 #define VIRT16_CONSOLE_UART
 #include "virt16.h"
 #include <stdint.h>

@@ -1,3 +1,4 @@
+/* Manipulates and searches a string, exercising ctype, string and snprintf. */
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
