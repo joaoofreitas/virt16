@@ -1,3 +1,6 @@
 [submodule "virt16cc"]
 	path = virt16cc
 	url = https://github.com/joaoofreitas/chibicc-virt16.git
+[submodule "virt16ubasic"]
+	path = virt16ubasic
+	url = git@github.com:joaoofreitas/virt16ubasic.git
