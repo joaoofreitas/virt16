@@ -84,6 +84,8 @@ simple filename as above. See the [assembler guide](virt16as/README.md) and
 | `programs/c_test.c` | C arithmetic, calls, memory and timer tests |
 | `programs/hello.asm`, `hello_c.c` | Console examples |
 | `programs/printf_demo.c` | Formatted output example |
+| `programs/strings_demo.c`, `text_stats.c` | String manipulation and character classification |
+| `programs/alloc_demo.c` | Dynamic allocation example |
 | `programs/cube.asm`, `cube_c.c` | Animated graphics examples |
 | `programs/mandelbrot.c` | Color Mandelbrot explorer |
 | `programs/pi.c` | Fixed-point pi approximation |
