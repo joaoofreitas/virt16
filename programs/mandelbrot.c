@@ -3,6 +3,7 @@
 #include <virt16.h>
 
 /* Compile with -mvirt16b-m to use hardware multiplication. */
+// Define the memory-mapped I/O addresses for the display and input
 #define DISPLAY (*(volatile unsigned int*)0xFF00)
 #define INPUT_DATA (*(volatile unsigned int*)0xFF05)
 #define INPUT_STATUS (*(volatile unsigned int*)0xFF06)
