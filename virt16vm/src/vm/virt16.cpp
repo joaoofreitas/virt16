@@ -44,22 +44,22 @@ enum Opcode : unsigned char
 
 // Instruction layout: [OPCODE:5][X:5][Y:5][Z:5][IMM/ADDR:16] — big-endian, MSB first.
 
-[[nodiscard]] inline Virt16::Registers field_x(unsigned int instr)
+Virt16::Registers field_x(unsigned int instr)
 {
     return static_cast<Virt16::Registers>((instr & 0x07C00000u) >> 22);
 }
 
-[[nodiscard]] inline Virt16::Registers field_y(unsigned int instr)
+Virt16::Registers field_y(unsigned int instr)
 {
     return static_cast<Virt16::Registers>((instr & 0x003E0000u) >> 17);
 }
 
-[[nodiscard]] inline Virt16::Registers field_z(unsigned int instr)
+Virt16::Registers field_z(unsigned int instr)
 {
     return static_cast<Virt16::Registers>((instr & 0x0001F000u) >> 12);
 }
 
-[[nodiscard]] inline unsigned short field_imm(unsigned int instr)
+unsigned short field_imm(unsigned int instr)
 {
     return static_cast<unsigned short>(instr & 0x0000FFFFu);
 }
@@ -88,6 +88,7 @@ constexpr unsigned short math_result(unsigned int op, unsigned int lhs, unsigned
         return 0;
     }
 }
+
 namespace Virt16
 {
 
