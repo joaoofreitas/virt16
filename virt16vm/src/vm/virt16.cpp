@@ -5,45 +5,6 @@
 #include <cstring>
 #include <fstream>
 
-// 5-bit opcode values packed into bits 31–27 of each 32-bit instruction.
-enum Opcode : unsigned char
-{
-    LOAD_IMM = 0x00,
-    LOAD_ADDR = 0x01,
-    STORE_ADDR = 0x02,
-    MOV = 0x03,
-    INC = 0x04,
-    DEC = 0x05,
-    ADD = 0x06,
-    SUB = 0x07,
-    AND = 0x08,
-    OR = 0x09,
-    XOR = 0x0A,
-    NOT = 0x0B,
-    SHL = 0x0C,
-    SHR = 0x0D,
-    CMP = 0x0E,
-    JMP = 0x0F,
-    JZ = 0x10,
-    JE = 0x11,
-    JNE = 0x12,
-    JG = 0x13,
-    JL = 0x14,
-    CALL = 0x15,
-    RET = 0x16,
-    PUSH = 0x17,
-    POP = 0x18,
-    HLT = 0x19,
-    NOP = 0x1A,
-    JC = 0x1B,
-    EI = 0x1C,
-    DI = 0x1D,
-    RETI = 0x1E,
-    MATHXT = 0x1F
-};
-
-// Instruction layout: [OPCODE:5][X:5][Y:5][Z:5][IMM/ADDR:16] — big-endian, MSB first.
-
 Virt16::Registers field_x(unsigned int instr)
 {
     return static_cast<Virt16::Registers>((instr & 0x07C00000u) >> 22);
