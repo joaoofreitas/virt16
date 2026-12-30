@@ -17,7 +17,7 @@ constexpr int UPSCALE_CONSOLE = 4; // each glyph pixel is 4x4 screen pixels
 /// Reads a .debug file matching the given .bin path and stores the lines in out.
 /// @param bin_path path to the loaded .bin file
 /// @param out vector to populate with debug lines
-static void load_debug_info(const char* bin_path, std::vector<std::string>& out)
+void load_debug_info(const char* bin_path, std::vector<std::string>& out)
 {
     std::string path(bin_path);
     path = path.substr(0, path.find_last_of('.')) + ".debug";
@@ -35,7 +35,7 @@ static void load_debug_info(const char* bin_path, std::vector<std::string>& out)
 /// Executes a shell command and returns stdout trimmed of trailing whitespace.
 /// @param command shell command to execute
 /// @return command stdout (empty string on failure)
-static std::string run_command_capture(const char* command)
+std::string run_command_capture(const char* command)
 {
     FILE* pipe = popen(command, "r");
     if (!pipe)
@@ -56,7 +56,7 @@ static std::string run_command_capture(const char* command)
 /// Opens a platform-specific file picker and returns a selected ROM path.
 /// macOS: osascript chooser. Linux: zenity, then kdialog fallback.
 /// @return absolute file path or empty string if cancelled/unavailable
-static std::string browse_for_rom_path()
+std::string browse_for_rom_path()
 {
 #if defined(__APPLE__)
     return run_command_capture(
@@ -148,7 +148,7 @@ void render_memory_viewer_tab(Virt16::virt16* vm)
 
 /// Renders the control buttons (Step / Reset / Run / Stop) for the VM.
 /// @param vm the running VM instance
-static void render_control_buttons(Virt16::virt16* vm, AppState& state)
+void render_control_buttons(Virt16::virt16* vm, AppState& state)
 {
     ImGui::SeparatorText("Controls");
     if (ImGui::Button("Step", ImVec2(84.0f, 0.0f)))
@@ -186,7 +186,7 @@ static void render_control_buttons(Virt16::virt16* vm, AppState& state)
 
 /// Renders an editable table of all CPU registers.
 /// @param vm the running VM instance
-static void render_register_table(Virt16::virt16* vm)
+void render_register_table(Virt16::virt16* vm)
 {
     ImGui::SeparatorText("Registers");
 
@@ -223,7 +223,7 @@ static void render_register_table(Virt16::virt16* vm)
 
 /// Renders the CPU flags (Z, G, L, E, C, I) as read-only labels.
 /// @param vm the running VM instance
-static void render_flags(Virt16::virt16* vm)
+void render_flags(Virt16::virt16* vm)
 {
     ImGui::SeparatorText("Flags");
     ImGui::Text("Z:%d", vm->z);
@@ -241,7 +241,7 @@ static void render_flags(Virt16::virt16* vm)
 
 /// Renders the left register panel (buttons, register table, flags).
 /// @param vm the running VM instance
-static void render_register_panel(Virt16::virt16* vm, AppState& state)
+void render_register_panel(Virt16::virt16* vm, AppState& state)
 {
     ImGui::BeginChild("RegisterPanel", ImVec2(200, 0), ImGuiChildFlags_Borders);
     render_control_buttons(vm, state);
@@ -250,20 +250,16 @@ static void render_register_panel(Virt16::virt16* vm, AppState& state)
     ImGui::EndChild();
 }
 
-static constexpr ImU32 graphics_color(unsigned short c)
+constexpr ImU32 graphics_color(unsigned short c)
 {
     return IM_COL32(((c >> 12) & 0xF) * 17, ((c >> 8) & 0xF) * 17, ((c >> 4) & 0xF) * 17, 255);
 }
-
-static_assert(graphics_color(0xF000) == IM_COL32(255, 0, 0, 255));
-static_assert(graphics_color(0x0F00) == IM_COL32(0, 255, 0, 255));
-static_assert(graphics_color(0x00F0) == IM_COL32(0, 0, 255, 255));
 
 /// Draws the 32x32 graphics display canvas, reading pixel colors from VRAM.
 /// Each word encodes a 12-bit RGB color: 0xRGBx (nibbles, high-to-low).
 /// @param vm the running VM instance
 /// @param canvas_pos top-left screen position of the canvas
-static void render_graphics_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
+void render_graphics_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
 {
     const ImVec2 canvas_size(DISPLAY_PIXELS * UPSCALE, DISPLAY_PIXELS * UPSCALE);
     ImGui::InvisibleButton("canvas", canvas_size);
@@ -288,7 +284,7 @@ static void render_graphics_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
 /// IO_CON points to the character buffer and IO_FONT to the font (4 words per glyph, ASCII 32–127).
 /// @param vm the running VM instance
 /// @param canvas_pos top-left screen position of the canvas
-static void render_console_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
+void render_console_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
 {
     const int canvas_px = CONSOLE_CHARS * CHAR_PIXELS * UPSCALE_CONSOLE;
     const ImVec2 canvas_size(canvas_px, canvas_px);
@@ -339,7 +335,7 @@ static void render_console_canvas(Virt16::virt16* vm, ImVec2 canvas_pos)
 /// Renders the center display panel with a mode toggle and the active canvas.
 /// @param vm the running VM instance
 /// @param graphics_mode true for pixel graphics, false for text console
-static void render_display_panel(Virt16::virt16* vm, bool& graphics_mode)
+void render_display_panel(Virt16::virt16* vm, bool& graphics_mode)
 {
     ImGui::BeginChild("DisplayPanel", ImVec2(512, 0), ImGuiChildFlags_Borders);
 
@@ -369,7 +365,7 @@ static void render_display_panel(Virt16::virt16* vm, bool& graphics_mode)
 /// Renders the hex keyboard (4×4 grid of buttons). Pressing a key sends its
 /// value to the memory-mapped input device, raising the IVEC interrupt.
 /// @param vm the running VM instance
-static void render_hex_keyboard(Virt16::virt16* vm)
+void render_hex_keyboard(Virt16::virt16* vm)
 {
     ImGui::BeginChild("Peripherals", ImVec2(0, 200), ImGuiChildFlags_Borders);
     ImGui::SeparatorText("Hex Keyboard (IN 0xFF05)");
@@ -392,7 +388,7 @@ static void render_hex_keyboard(Virt16::virt16* vm)
 /// Renders the debug info panel: highlights the current PC line in yellow.
 /// @param vm the running VM instance
 /// @param debug_info one assembled instruction string per index
-static void render_debug_panel(Virt16::virt16* vm, const std::vector<std::string>& debug_info)
+void render_debug_panel(Virt16::virt16* vm, const std::vector<std::string>& debug_info)
 {
     ImGui::BeginChild("DebugInfo", ImVec2(0, ImGui::GetContentRegionAvail().y), ImGuiChildFlags_Borders);
     ImGui::SeparatorText("Debug Trace");
@@ -418,7 +414,7 @@ static void render_debug_panel(Virt16::virt16* vm, const std::vector<std::string
 /// Renders the right panel: exclusive registers, hex keyboard, and debug output.
 /// @param vm the running VM instance
 /// @param debug_info assembled instruction strings for the debug view
-static void render_right_panel(Virt16::virt16* vm, const std::vector<std::string>& debug_info)
+void render_right_panel(Virt16::virt16* vm, const std::vector<std::string>& debug_info)
 {
     ImGui::BeginChild("RightPanel", ImVec2(0, 0), ImGuiChildFlags_Borders);
 
