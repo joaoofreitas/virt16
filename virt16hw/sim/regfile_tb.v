@@ -56,32 +56,39 @@ module regfile_tb;
 
     @(posedge clk);
     rst = 0;
-    we  = 1;
 
     // Write the R1, SP, and R31 registers
     @(posedge clk);
+    #1;
+    we = 1;
     waddr = 5'd1;  // R1
     wdata = 16'h00F0;
 
     @(posedge clk);
+    #1;
     waddr = 5'd16;  // SP
     wdata = 16'h1234;
 
     @(posedge clk);
+    #1;
     waddr = 5'd31;  // R31
     wdata = 16'hBEEF;
 
     @(posedge clk);
+    #1;
     we = 0;
-    #10;
     // read back R1, SP, R31
     raddr1 = 5'd1;  // R1
     raddr2 = 5'd16;  // SP
+
+    // First pair (R1, SP)
+    #1;
     r1_val = rdata1;
     sp_val = rdata2;
 
-    #10;
-    raddr1  = 5'd31;  // R31
+    // Last register (R31)
+    raddr1 = 5'd31;  // R31
+    #1;
     r31_val = rdata1;
 
     #10;
@@ -90,10 +97,25 @@ module regfile_tb;
     check(r31_val, 16'hBEEF, "regfile R31");
 
     // TODO  Then reset and check if all registers are cleared 
-    if (errors == 0) $display("PASS regfile r1=%h sp=%h r31=%h", rdata1, rdata2, rdata1);
+    if (errors == 0) $display("PASS regfile r1=%h sp=%h r31=%h", r1_val, sp_val, r31_val);
     $finish;
   end
 
+  // Logger
+  always @(posedge clk)
+    $display(
+        "t=%0t rst=%b we=%b waddr=%0d wdata=%h raddr1=%0d rdata1=%h r31=%h",
+        $time,
+        rst,
+        we,
+        waddr,
+        wdata,
+        raddr1,
+        rdata1,
+        dut.regs[31]
+    );
+
+  // Watchdog
   initial begin  // watchdog: never hang forever
     #100000;
     $display("FAIL timeout");
