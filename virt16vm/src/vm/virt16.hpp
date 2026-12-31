@@ -92,6 +92,18 @@ enum Opcode : unsigned char
     MATHXT = 0x1F
 };
 
+enum MathXtOpcode : unsigned char
+{
+    MATHXT_MUL = 0x00,
+    MATHXT_MULH = 0x01,
+    MATHXT_MULHU = 0x02,
+    MATHXT_DIV = 0x03,
+    MATHXT_DIVU = 0x04,
+    MATHXT_REM = 0x05,
+    MATHXT_REMU = 0x06,
+    MATHXT_LEN
+};
+
 class virt16
 {
   public:

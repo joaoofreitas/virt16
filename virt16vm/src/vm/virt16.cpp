@@ -31,19 +31,19 @@ constexpr unsigned short math_result(unsigned int op, unsigned int lhs, unsigned
     const int32_t signed_rhs = static_cast<int32_t>(rhs) - (rhs >= 0x8000 ? 0x10000 : 0);
     switch (op)
     {
-    case 0:
+    case Virt16::MATHXT_MUL:
         return static_cast<unsigned short>(lhs * rhs);
-    case 1:
+    case Virt16::MATHXT_MULH:
         return static_cast<unsigned short>(static_cast<uint32_t>(signed_lhs * signed_rhs) >> 16);
-    case 2:
+    case Virt16::MATHXT_MULHU:
         return static_cast<unsigned short>((lhs * rhs) >> 16);
-    case 3:
+    case Virt16::MATHXT_DIV:
         return rhs ? static_cast<unsigned short>(signed_lhs / signed_rhs) : 0xFFFF;
-    case 4:
+    case Virt16::MATHXT_DIVU:
         return rhs ? static_cast<unsigned short>(lhs / rhs) : 0xFFFF;
-    case 5:
+    case Virt16::MATHXT_REM:
         return rhs ? static_cast<unsigned short>(signed_lhs % signed_rhs) : lhs;
-    case 6:
+    case Virt16::MATHXT_REMU:
         return rhs ? static_cast<unsigned short>(lhs % rhs) : lhs;
     default:
         return 0;
