@@ -1,4 +1,9 @@
+// regfile_tb - Check writes and asynchronous reads for R1, SP and R31.
+//
+// Resets the register file, writes three registers on clock edges, then reads
+// them through both ports. Post-write reset checking remains a TODO.
 `timescale 1ns / 1ps
+
 module regfile_tb;
   reg clk = 0;
   always #5 clk = ~clk;  // 100 MHz clock
@@ -23,25 +28,18 @@ module regfile_tb;
       .we(we)
   );
 
-  integer errors = 0;
-  // Store the results of R1, SP, and R31 for checking after reset
   reg [15:0] r1_val, sp_val, r31_val;
 
-  task check(input [15:0] got, input [15:0] want, input [127:0] name);
-    if (got !== want) begin
-      $display("FAIL %0s got=%h want=%h", name, got, want);
-      errors = errors + 1;
-    end
+  task automatic check_word(input [15:0] got, input [15:0] want, input [255:0] name);
+    if (got !== want) $fatal(1, "FAIL %0s: got=%h want=%h", name, got, want);
+    else $display("PASS %0s got=%h want=%h", name, got, want);
   endtask
 
   initial begin
     $dumpfile("build/regfile_tb.vcd");
     $dumpvars(0, regfile_tb);
 
-    // Input: write R1=0x00F0, SP=0x1234, reg31=0xBEEF, read back, reset, read.
-    // Expected: PASS regfile r1=00f0 sp=1234 r31=beef reset=0000
-
-
+    // Initialize inputs and assert synchronous reset.
     rst    = 1'b1;
     we     = 1'b0;
     waddr  = 5'd0;
@@ -49,7 +47,6 @@ module regfile_tb;
     raddr1 = 5'd0;
     raddr2 = 5'd0;
 
-    // Synchronous reset needs a posedge clk
     repeat (2) @(posedge clk);
     @(negedge clk);
     rst = 1'b0;
@@ -57,7 +54,7 @@ module regfile_tb;
     @(posedge clk);
     rst = 0;
 
-    // Write the R1, SP, and R31 registers
+    // Write R1, SP and R31.
     @(posedge clk);
     #1;
     we = 1;
@@ -77,48 +74,30 @@ module regfile_tb;
     @(posedge clk);
     #1;
     we = 0;
-    // read back R1, SP, R31
+    // Read R1 and SP, then R31.
     raddr1 = 5'd1;  // R1
     raddr2 = 5'd16;  // SP
 
-    // First pair (R1, SP)
     #1;
     r1_val = rdata1;
     sp_val = rdata2;
 
-    // Last register (R31)
     raddr1 = 5'd31;  // R31
     #1;
     r31_val = rdata1;
 
     #10;
-    check(r1_val, 16'h00F0, "regfile R1");
-    check(sp_val, 16'h1234, "regfile SP");
-    check(r31_val, 16'hBEEF, "regfile R31");
+    check_word(r1_val, 16'h00F0, "regfile R1");
+    check_word(sp_val, 16'h1234, "regfile SP");
+    check_word(r31_val, 16'hBEEF, "regfile R31");
 
-    // TODO  Then reset and check if all registers are cleared 
-    if (errors == 0) $display("PASS regfile r1=%h sp=%h r31=%h", r1_val, sp_val, r31_val);
+    // TODO: Check that reset clears the registers after writes.
+    $display("PASS regfile");
     $finish;
   end
 
-  // Logger
-  always @(posedge clk)
-    $display(
-        "t=%0t rst=%b we=%b waddr=%0d wdata=%h raddr1=%0d rdata1=%h r31=%h",
-        $time,
-        rst,
-        we,
-        waddr,
-        wdata,
-        raddr1,
-        rdata1,
-        dut.regs[31]
-    );
-
-  // Watchdog
-  initial begin  // watchdog: never hang forever
+  initial begin
     #100000;
-    $display("FAIL timeout");
-    $finish;
+    $fatal(1, "FAIL regfile timeout");
   end
 endmodule

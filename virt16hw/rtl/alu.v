@@ -1,3 +1,10 @@
+// alu - Combinational 16-bit arithmetic and logic unit.
+//
+// Selects an operation on a and b with op; zero reflects the result, carry
+// reports arithmetic carry or borrow, and overflow reports signed overflow.
+// Compare uses subtraction; shifts of 16 or more return zero.
+//
+// Flag updates are controlled by the CPU, not this module.
 module alu (
     input wire [15:0] a,
     input wire [15:0] b,

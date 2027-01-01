@@ -1,3 +1,8 @@
+// ram - Dual-port 65536-word, 16-bit RAM.
+//
+// Port A reads and writes; port B reads only. Both reads update on a rising
+// clock edge. A read and write to the same address return the old word for
+// that edge. Memory is initialized from sim/roms/instructions.hex.
 module ram (
     input  wire        clk,
     input  wire [15:0] a_addr,

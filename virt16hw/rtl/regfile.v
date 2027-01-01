@@ -1,3 +1,8 @@
+// regfile - 32 registers of 16 bits, including R0-R15, SP and A.
+//
+// Two read ports reflect their selected registers asynchronously. On a
+// rising edge, reset clears every register; otherwise we writes wdata to
+// waddr. Reset takes priority over writes, and R0 is writable.
 module regfile (
     input wire clk,
     input wire rst,

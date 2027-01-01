@@ -1,3 +1,9 @@
+// cpu - Multi-cycle Virt16 CPU.
+//
+// Fetches two 16-bit words through a synchronous read bus, then decodes and
+// executes the instruction. LOAD immediate, ADD and JMP are implemented;
+// HLT and all other opcodes halt with PC unchanged. ADD updates zero and
+// carry. Synchronous reset clears PC, flags, registers and halted state.
 module cpu (
     input  wire        clk,
     input  wire        rst,

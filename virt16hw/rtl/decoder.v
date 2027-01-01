@@ -1,3 +1,8 @@
+// decoder - Combinational Virt16 instruction decoder.
+//
+// Splits a 32-bit instruction into opcode, x/y/z registers, 16-bit immediate
+// and 12-bit math-extension operation. The immediate overlaps z and the math
+// operation; the instruction determines which fields are meaningful.
 module decoder (
     input  wire [31:0] instruction,
     output reg  [ 4:0] opcode,
