@@ -5,6 +5,7 @@
 module control_unit (
     input wire clk,
     input wire rst,
+    input wire stall,
     input wire [4:0] opcode,
     input wire zero_flag,
     input wire carry_flag,
@@ -14,6 +15,8 @@ module control_unit (
     output wire fetch_first,
     output wire latch_word,
     output wire data_access,
+    output wire bus_read,
+    output wire bus_load,
     output wire load_result,
     output wire bus_we,
     output wire stack_push,
@@ -60,6 +63,8 @@ module control_unit (
   assign stack_call = opcode == OP_CALL;
   assign data_access = (executing && (opcode == OP_LOAD_ADDR || opcode == OP_STORE_ADDR)) ||
                        stack_push || stack_pop;
+  assign bus_load = executing && opcode == OP_LOAD_ADDR;
+  assign bus_read = state == FETCH0 || state == FETCH1 || bus_load || stack_pop;
   assign load_result = state == LOAD_RESULT;
   assign pop_result = load_result && opcode == OP_POP;
   assign return_result = load_result && (opcode == OP_RET || opcode == OP_RETI);
@@ -137,7 +142,7 @@ module control_unit (
 
   always @(posedge clk) begin
     if (rst) state <= FETCH0;
-    else begin
+    else if (!stall) begin
       case (state)
         FETCH0: state <= FETCH1;
         FETCH1: state <= EXECUTE;

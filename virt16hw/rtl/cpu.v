@@ -5,12 +5,17 @@
 // register file and ALU to the shared instruction/data bus.
 // Stores and stack pushes write in EXECUTE; loads and stack reads hold their
 // address through the next cycle while the result is written back.
+// When stalled, the memory interface must hold the previous read result and
+// must not commit the pending bus_we until the CPU resumes.
 module cpu (
     input  wire        clk,
     input  wire        rst,
+    input  wire        stall,
     output reg  [15:0] bus_addr,
     output wire [15:0] bus_wdata,
     output wire        bus_we,
+    output wire        bus_read,
+    output wire        bus_load,
     input  wire [15:0] bus_rdata,
     output wire        halted,
     output reg         interrupt_enabled,
@@ -49,6 +54,7 @@ module cpu (
   control_unit control (
       .clk(clk),
       .rst(rst),
+      .stall(stall),
       .opcode(opcode),
       .zero_flag(zero_flag),
       .carry_flag(carry_flag),
@@ -58,6 +64,8 @@ module cpu (
       .fetch_first(fetch_first),
       .latch_word(latch_word),
       .data_access(data_access),
+      .bus_read(bus_read),
+      .bus_load(bus_load),
       .load_result(load_result),
       .bus_we(bus_we),
       .stack_push(stack_push),
@@ -92,7 +100,7 @@ module cpu (
       .rdata2(rdata2),
       .waddr((stack_push || stack_pop) ? 5'd16 : x),
       .wdata(reg_wdata),
-      .we(reg_we)
+      .we(reg_we && !stall)
   );
 
   wire [15:0] alu_result;
@@ -143,7 +151,7 @@ module cpu (
       greater_flag      <= 1'b0;
       less_flag         <= 1'b0;
       interrupt_enabled <= 1'b0;
-    end else begin
+    end else if (!stall) begin
       if (latch_word) word0 <= bus_rdata;
       if (data_access) data_addr <= bus_addr;
       if (update_pc) begin

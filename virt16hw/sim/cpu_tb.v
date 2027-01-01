@@ -10,6 +10,7 @@ module cpu_tb;
   always #5 clk = ~clk;
 
   reg rst = 1;
+  reg stall = 0;
   wire [15:0] bus_addr, bus_wdata;
   wire bus_we;
   reg [15:0] bus_rdata;
@@ -24,16 +25,19 @@ module cpu_tb;
   cpu dut (
       .clk(clk),
       .rst(rst),
+      .stall(stall),
       .bus_addr(bus_addr),
       .bus_wdata(bus_wdata),
       .bus_we(bus_we),
+      .bus_read(),
+      .bus_load(),
       .bus_rdata(bus_rdata),
       .halted(halted),
       .interrupt_enabled(interrupt_enabled),
       .dbg_pc(dbg_pc)
   );
 
-  always @(posedge clk) begin
+  always @(posedge clk) if (!stall) begin
     if (bus_we) begin
       memory[bus_addr] <= bus_wdata;
       bus_writes <= bus_writes + 1;
@@ -451,6 +455,27 @@ module cpu_tb;
     check_word(dut.regs.regs[16], 16'd0, "reset clears SP");
     check_bit(interrupt_enabled, 1'b0, "reset clears interrupt flag");
     if (bus_writes !== writes_before) $fatal(1, "FAIL reset PUSH write count");
+
+    // A stalled PUSH must not advance, change SP or write more than once.
+    @(negedge clk);
+    rst = 0;
+    repeat (2) @(posedge clk);
+    #1;
+    check_bit(bus_we, 1'b1, "PUSH ready to stall");
+    @(negedge clk);
+    stall = 1;
+    repeat (3) @(posedge clk);
+    #1;
+    check_word(dbg_pc, 16'd0, "stalled PC");
+    check_word(dut.regs.regs[16], 16'd0, "stalled SP");
+    if (bus_writes !== writes_before) $fatal(1, "FAIL stalled PUSH write count");
+    @(negedge clk);
+    stall = 0;
+    @(posedge clk);
+    #1;
+    check_word(dbg_pc, 16'd2, "resumed PC");
+    check_word(dut.regs.regs[16], 16'hffff, "resumed PUSH SP");
+    if (bus_writes !== writes_before + 1) $fatal(1, "FAIL resumed PUSH write count");
 
     $display("PASS cpu");
     $finish;
