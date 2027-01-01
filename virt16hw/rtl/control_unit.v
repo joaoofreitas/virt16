@@ -1,7 +1,7 @@
 // cpu_control - Instruction control and sequencing for the Virt16 CPU.
 //
 // Fetches two instruction words, selects datapath operations, and advances
-// the PC on completion. LOAD_ADDR waits one extra cycle for synchronous RAM.
+// the PC on completion. Loads, pops and returns wait for synchronous reads.
 module control_unit (
     input wire clk,
     input wire rst,
@@ -16,6 +16,13 @@ module control_unit (
     output wire data_access,
     output wire load_result,
     output wire bus_we,
+    output wire stack_push,
+    output wire stack_pop,
+    output wire stack_call,
+    output wire pop_result,
+    output wire return_result,
+    output wire enable_interrupts,
+    output wire disable_interrupts,
     output wire read_x,
     output wire read_y,
     output reg [3:0] alu_op,
@@ -48,9 +55,17 @@ module control_unit (
 
   assign fetch_first = state == FETCH0;
   assign latch_word = state == FETCH1;
-  assign data_access = executing && (opcode == OP_LOAD_ADDR || opcode == OP_STORE_ADDR);
+  assign stack_push = executing && (opcode == OP_PUSH || opcode == OP_CALL);
+  assign stack_pop = executing && (opcode == OP_POP || opcode == OP_RET || opcode == OP_RETI);
+  assign stack_call = opcode == OP_CALL;
+  assign data_access = (executing && (opcode == OP_LOAD_ADDR || opcode == OP_STORE_ADDR)) ||
+                       stack_push || stack_pop;
   assign load_result = state == LOAD_RESULT;
-  assign bus_we = executing && opcode == OP_STORE_ADDR && !rst;
+  assign pop_result = load_result && opcode == OP_POP;
+  assign return_result = load_result && (opcode == OP_RET || opcode == OP_RETI);
+  assign enable_interrupts = (executing && opcode == OP_EI) || (load_result && opcode == OP_RETI);
+  assign disable_interrupts = executing && opcode == OP_DI;
+  assign bus_we = ((executing && opcode == OP_STORE_ADDR) || stack_push) && !rst;
   assign read_x = opcode == OP_INC || opcode == OP_DEC ||
                   opcode == OP_CMP || opcode == OP_STORE_ADDR;
   assign read_y = opcode == OP_CMP || opcode == OP_STORE_ADDR;
@@ -58,7 +73,7 @@ module control_unit (
                                       opcode == OP_ADD || opcode == OP_SUB);
   assign update_carry = executing && (opcode == OP_ADD || opcode == OP_SUB);
   assign update_compare = executing && opcode == OP_CMP;
-  assign update_pc = (executing && !is_halt && opcode != OP_LOAD_ADDR) || load_result;
+  assign update_pc = (executing && !is_halt && opcode != OP_LOAD_ADDR && !stack_pop) || load_result;
   assign halted = state == HALTED;
 
   always_comb begin
@@ -79,8 +94,10 @@ module control_unit (
     reg_we = 1'b0;
     reg_source = 2'd0;
     if (load_result) begin
-      reg_we = 1'b1;
+      reg_we = !return_result;
       reg_source = 2'd3;
+    end else if (stack_push || stack_pop) begin
+      reg_we = 1'b1;
     end else if (executing) begin
       case (opcode)
         OP_LOAD_IMM: reg_we = 1'b1;
@@ -97,23 +114,23 @@ module control_unit (
     end
 
     case (opcode)
-      OP_JMP:  branch_taken = 1'b1;
-      OP_JZ:   branch_taken = zero_flag;
-      OP_JE:   branch_taken = equal_flag;
-      OP_JNE:  branch_taken = !equal_flag;
-      OP_JG:   branch_taken = greater_flag;
-      OP_JL:   branch_taken = less_flag;
-      OP_JC:   branch_taken = carry_flag;
+      OP_JMP, OP_CALL: branch_taken = 1'b1;
+      OP_JZ: branch_taken = zero_flag;
+      OP_JE: branch_taken = equal_flag;
+      OP_JNE: branch_taken = !equal_flag;
+      OP_JG: branch_taken = greater_flag;
+      OP_JL: branch_taken = less_flag;
+      OP_JC: branch_taken = carry_flag;
       default: branch_taken = 1'b0;
     endcase
 
     case (opcode)
       OP_LOAD_IMM, OP_LOAD_ADDR, OP_STORE_ADDR, OP_MOV, OP_INC, OP_DEC,
       OP_ADD, OP_SUB, OP_AND, OP_OR, OP_XOR, OP_NOT, OP_SHL, OP_SHR,
-      OP_CMP, OP_JMP, OP_JZ, OP_JE, OP_JNE, OP_JG, OP_JL, OP_JC:
+      OP_CMP, OP_JMP, OP_JZ, OP_JE, OP_JNE, OP_JG, OP_JL, OP_JC,
+      OP_CALL, OP_RET, OP_PUSH, OP_POP, OP_NOP, OP_EI, OP_DI, OP_RETI:
       is_halt = 1'b0;
-      OP_CALL, OP_RET, OP_PUSH, OP_POP, OP_HLT, OP_NOP, OP_EI, OP_DI, OP_RETI, OP_MATHXT:
-      is_halt = 1'b1;
+      OP_HLT, OP_MATHXT: is_halt = 1'b1;
       default: is_halt = 1'b1;
     endcase
   end
@@ -126,7 +143,7 @@ module control_unit (
         FETCH1: state <= EXECUTE;
         EXECUTE: begin
           if (is_halt) state <= HALTED;
-          else if (opcode == OP_LOAD_ADDR) state <= LOAD_RESULT;
+          else if (opcode == OP_LOAD_ADDR || stack_pop) state <= LOAD_RESULT;
           else state <= FETCH0;
         end
         LOAD_RESULT: state <= FETCH0;

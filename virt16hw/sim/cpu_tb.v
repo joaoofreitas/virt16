@@ -1,8 +1,8 @@
 // cpu_tb - Exercise the implemented CPU instructions and reset.
 //
 // Assembled ROMs supply programs to a synchronous-read memory. Checks cover
-// arithmetic, logic, comparisons, branches, memory access and reset.
-// Loads from memory take four clock edges; other instructions take three.
+// arithmetic, logic, branches, memory, stack operations and reset.
+// Loads, pops and returns take four clock edges; other instructions take three.
 `timescale 1ns / 1ps
 
 module cpu_tb;
@@ -14,10 +14,12 @@ module cpu_tb;
   wire bus_we;
   reg [15:0] bus_rdata;
   wire halted;
+  wire interrupt_enabled;
   wire [15:0] dbg_pc;
   reg [15:0] memory[0:65535];
   integer bus_writes = 0;
   integer writes_before;
+  reg [15:0] main_call_pc, outer_call_pc;
 
   cpu dut (
       .clk(clk),
@@ -27,6 +29,7 @@ module cpu_tb;
       .bus_we(bus_we),
       .bus_rdata(bus_rdata),
       .halted(halted),
+      .interrupt_enabled(interrupt_enabled),
       .dbg_pc(dbg_pc)
   );
 
@@ -84,6 +87,22 @@ module cpu_tb;
       @(posedge clk);
       #1;
       check_word(dbg_pc, address + 16'd2, "load completes");
+    end
+  endtask
+
+  task automatic exec_return(input [15:0] expected_pc);
+    reg [15:0] address, source;
+    begin
+      address = dbg_pc;
+      source  = dut.regs.regs[16];
+      repeat (3) @(posedge clk);
+      #1;
+      check_word(dbg_pc, address, "return waits for memory");
+      check_word(bus_addr, source, "return address held");
+      check_bit(bus_we, 1'b0, "return does not write memory");
+      @(posedge clk);
+      #1;
+      check_word(dbg_pc, expected_pc, "return completes");
     end
   endtask
 
@@ -335,6 +354,103 @@ module cpu_tb;
     #1;
     check_word(memory[16'h4001], 16'h4001, "reset preserves memory");
     if (bus_writes !== writes_before) $fatal(1, "FAIL reset write count");
+
+    // PUSH SP uses the decremented value, including the initial wrap.
+    check_bit(interrupt_enabled, 1'b0, "reset disables interrupts");
+    $readmemh("sim/roms/cpu_stack.hex", memory);
+    @(negedge clk);
+    rst = 0;
+    writes_before = bus_writes;
+    next_instruction;
+    check_word(dut.regs.regs[16], 16'hffff, "PUSH SP wraps");
+    check_word(memory[16'hffff], 16'hffff, "PUSH SP stores new SP");
+    if (bus_writes !== writes_before + 1) $fatal(1, "FAIL PUSH write count");
+    exec_load(5'd16);
+    check_word(dut.regs.regs[1], 16'hffff, "POP after wrap");
+    check_word(dut.regs.regs[16], 16'd0, "POP SP wraps");
+
+    // Nested pushes and pops are LIFO; POP SP increments the loaded value.
+    next_instruction;
+    next_instruction;
+    next_instruction;
+    check_word(memory[16'h3fff], 16'h1234, "PUSH register");
+    next_instruction;
+    check_word(memory[16'h3ffe], 16'h3ffe, "PUSH SP value");
+    exec_load(5'd16);
+    check_word(dut.regs.regs[3], 16'h3ffe, "first POP");
+    exec_load(5'd16);
+    check_word(dut.regs.regs[4], 16'h1234, "second POP");
+    check_word(dut.regs.regs[16], 16'h4000, "LIFO restores SP");
+    next_instruction;
+    next_instruction;
+    exec_load(5'd16);
+    check_word(dut.regs.regs[16], 16'h2222, "POP SP uses loaded value");
+
+    // NOP, EI and DI preserve arithmetic and comparison flags.
+    next_instruction;
+    next_instruction;
+    next_instruction;
+    next_instruction;
+    next_instruction;
+    next_instruction;
+    check_bit(dut.zero_flag, 1'b1, "NOP preserves zero");
+    check_bit(dut.carry_flag, 1'b1, "NOP preserves carry");
+    check_bit(dut.greater_flag, 1'b1, "NOP preserves compare");
+    next_instruction;
+    check_bit(interrupt_enabled, 1'b1, "EI enables interrupts");
+    next_instruction;
+    check_bit(interrupt_enabled, 1'b0, "DI disables interrupts");
+
+    // CALL saves its own PC; RETI and RET restore nested return addresses.
+    main_call_pc = dbg_pc;
+    step(memory[main_call_pc+16'd1]);
+    check_word(dut.regs.regs[16], 16'h3fff, "CALL decrements SP");
+    check_word(memory[16'h3fff], main_call_pc, "CALL saves own PC");
+    outer_call_pc = dbg_pc;
+    step(memory[outer_call_pc+16'd1]);
+    check_word(dut.regs.regs[16], 16'h3ffe, "nested CALL SP");
+    check_word(memory[16'h3ffe], outer_call_pc, "nested CALL saves PC");
+    next_instruction;
+    check_bit(interrupt_enabled, 1'b1, "nested EI");
+    next_instruction;
+    check_bit(interrupt_enabled, 1'b0, "nested DI");
+    exec_return(outer_call_pc + 16'd2);
+    check_bit(interrupt_enabled, 1'b1, "RETI enables interrupts");
+    check_word(dut.regs.regs[16], 16'h3fff, "RETI increments SP");
+    exec_return(main_call_pc + 16'd2);
+    check_word(dut.regs.regs[16], 16'h4000, "RET increments SP");
+    check_bit(interrupt_enabled, 1'b1, "RET preserves interrupts");
+    check_bit(dut.zero_flag, 1'b1, "calls preserve zero");
+    check_bit(dut.carry_flag, 1'b1, "calls preserve carry");
+    check_bit(dut.greater_flag, 1'b1, "calls preserve compare");
+
+    // Return-address addition wraps at the 16-bit boundary.
+    next_instruction;
+    memory[16'h5000] = 16'hffff;
+    exec_return(16'd1);
+    check_word(dut.regs.regs[16], 16'h5001, "wrapping RET SP");
+
+    // Reset suppresses a pending stack write.
+    @(negedge clk);
+    rst = 1;
+    $readmemh("sim/roms/cpu_stack.hex", memory);
+    @(posedge clk);
+    #1;
+    @(negedge clk);
+    rst = 0;
+    writes_before = bus_writes;
+    repeat (2) @(posedge clk);
+    #1;
+    check_bit(bus_we, 1'b1, "PUSH write pending");
+    @(negedge clk);
+    rst = 1;
+    #1;
+    check_bit(bus_we, 1'b0, "reset suppresses PUSH");
+    @(posedge clk);
+    #1;
+    check_word(dut.regs.regs[16], 16'd0, "reset clears SP");
+    check_bit(interrupt_enabled, 1'b0, "reset clears interrupt flag");
+    if (bus_writes !== writes_before) $fatal(1, "FAIL reset PUSH write count");
 
     $display("PASS cpu");
     $finish;

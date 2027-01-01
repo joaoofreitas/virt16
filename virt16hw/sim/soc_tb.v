@@ -1,4 +1,4 @@
-// soc_tb - Exercise CPU loads and stores through RAM and MMIO decoding.
+// soc_tb - Exercise CPU memory and stack operations through RAM and MMIO.
 //
 // Loads and stores use the real synchronous RAM. Checks cover MMIO reset
 // values, writable registers, read-only UART status and unmapped high RAM.
@@ -12,7 +12,9 @@ module soc_tb;
   wire halted;
   wire [15:0] dbg_pc;
 
-  soc #(.ROM_FILE("sim/roms/soc_memory.hex")) dut (
+  soc #(
+      .ROM_FILE("sim/roms/soc_memory.hex")
+  ) dut (
       .clk(clk),
       .rst(rst),
       .halted(halted),
@@ -77,6 +79,36 @@ module soc_tb;
     check_word(dut.cpu_inst.regs.regs[12], 16'h0001, "read-only UART status");
     step(3, 16'd32);
     if (halted !== 1'b1) $fatal(1, "FAIL HLT");
+
+    // Stack writes use MMIO, and stack reads see the mapped register values.
+    @(negedge clk);
+    rst = 1;
+    $readmemh("sim/roms/soc_stack.hex", dut.ram_inst.mem);
+    dut.ram_inst.mem[16'hff05] = 16'h1111;
+    @(posedge clk);
+    #1;
+    @(negedge clk);
+    rst = 0;
+    step(3, 16'd2);
+    step(3, 16'd4);
+    step(3, 16'd6);
+    check_word(dut.io_regs[0], 16'h1234, "PUSH writes display MMIO");
+    check_word(dut.ram_inst.mem[16'hff00], 16'h5678, "PUSH bypasses RAM");
+    step(4, 16'd8);
+    check_word(dut.cpu_inst.regs.regs[2], 16'h1234, "POP reads display MMIO");
+    step(3, 16'd10);
+    step(3, 16'd12);
+    step(3, 16'd14);
+    step(3, 16'd16);
+    step(3, 16'd18);
+    step(3, 16'd20);
+    step(3, 16'd22);
+    step(4, 16'd24);
+    check_word(dut.cpu_inst.regs.regs[5], 16'hbeef, "POP reads input MMIO");
+    check_word(dut.io_regs[6], 16'd1, "POP preserves input status");
+    check_word(dut.ram_inst.mem[16'hff05], 16'h1111, "POP uses MMIO not RAM");
+    step(3, 16'd24);
+    if (halted !== 1'b1) $fatal(1, "FAIL stack HLT");
 
     $display("PASS soc");
     $finish;

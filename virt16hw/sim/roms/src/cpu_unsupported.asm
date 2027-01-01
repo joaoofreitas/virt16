@@ -1,3 +1,3 @@
-; CALL is not implemented yet and must halt without writing a register.
+; The math extension is not implemented yet and must not write a register.
 .main:
-    CALL .main
+    MUL R15, R0, R0

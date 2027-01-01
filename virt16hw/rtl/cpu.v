@@ -3,8 +3,8 @@
 // The control unit sequences instruction fetch, execution and synchronous
 // data reads. The CPU holds the PC and flags and connects the decoder,
 // register file and ALU to the shared instruction/data bus.
-// Stores write in EXECUTE; loads hold their address through the next cycle
-// while the synchronous read result is written back.
+// Stores and stack pushes write in EXECUTE; loads and stack reads hold their
+// address through the next cycle while the result is written back.
 module cpu (
     input  wire        clk,
     input  wire        rst,
@@ -13,6 +13,7 @@ module cpu (
     output wire        bus_we,
     input  wire [15:0] bus_rdata,
     output wire        halted,
+    output reg         interrupt_enabled,
     output wire [15:0] dbg_pc
 );
   reg [15:0] pc;
@@ -38,6 +39,8 @@ module cpu (
   );
 
   wire fetch_first, latch_word, data_access, load_result;
+  wire stack_push, stack_pop, stack_call, pop_result, return_result;
+  wire enable_interrupts, disable_interrupts;
   wire read_x, read_y, reg_we;
   wire update_zero, update_carry, update_compare, update_pc, branch_taken;
   wire [3:0] alu_op;
@@ -57,6 +60,13 @@ module cpu (
       .data_access(data_access),
       .load_result(load_result),
       .bus_we(bus_we),
+      .stack_push(stack_push),
+      .stack_pop(stack_pop),
+      .stack_call(stack_call),
+      .pop_result(pop_result),
+      .return_result(return_result),
+      .enable_interrupts(enable_interrupts),
+      .disable_interrupts(disable_interrupts),
       .read_x(read_x),
       .read_y(read_y),
       .alu_op(alu_op),
@@ -76,11 +86,11 @@ module cpu (
   regfile regs (
       .clk(clk),
       .rst(rst),
-      .raddr1(read_x ? x : y),
-      .raddr2(read_y ? y : z),
+      .raddr1((stack_push || stack_pop) ? 5'd16 : (read_x ? x : y)),
+      .raddr2(stack_push ? x : (read_y ? y : z)),
       .rdata1(rdata1),
       .rdata2(rdata2),
-      .waddr(x),
+      .waddr((stack_push || stack_pop) ? 5'd16 : x),
       .wdata(reg_wdata),
       .we(reg_we)
   );
@@ -98,12 +108,14 @@ module cpu (
       .overflow(unused_alu_overflow)
   );
 
-  assign bus_wdata = rdata2;
+  assign bus_wdata = stack_push ? (stack_call ? pc :
+                                  (x == 5'd16 ? rdata1 - 16'd1 : rdata2)) : rdata2;
 
   // The bus address is either the PC, a register value, or a data address.
   //
   always_comb begin
     if (fetch_first) bus_addr = pc;
+    else if (stack_push) bus_addr = rdata1 - 16'd1;
     else if (data_access) bus_addr = rdata1;
     else if (load_result) bus_addr = data_addr;
     else bus_addr = pc + 16'd1;
@@ -115,22 +127,31 @@ module cpu (
       2'd3: reg_wdata = bus_rdata;
       default: reg_wdata = imm;
     endcase
+    if (stack_push) reg_wdata = rdata1 - 16'd1;
+    else if (stack_pop) reg_wdata = rdata1 + 16'd1;
+    else if (pop_result && x == 5'd16) reg_wdata = bus_rdata + 16'd1;
   end
 
   always @(posedge clk) begin
     if (rst) begin
-      pc           <= 16'd0;
-      word0        <= 16'd0;
-      data_addr    <= 16'd0;
-      zero_flag    <= 1'b0;
-      carry_flag   <= 1'b0;
-      equal_flag   <= 1'b0;
-      greater_flag <= 1'b0;
-      less_flag    <= 1'b0;
+      pc                <= 16'd0;
+      word0             <= 16'd0;
+      data_addr         <= 16'd0;
+      zero_flag         <= 1'b0;
+      carry_flag        <= 1'b0;
+      equal_flag        <= 1'b0;
+      greater_flag      <= 1'b0;
+      less_flag         <= 1'b0;
+      interrupt_enabled <= 1'b0;
     end else begin
       if (latch_word) word0 <= bus_rdata;
-      if (data_access) data_addr <= rdata1;
-      if (update_pc) pc <= branch_taken ? imm : pc + 16'd2;
+      if (data_access) data_addr <= bus_addr;
+      if (update_pc) begin
+        if (return_result) pc <= bus_rdata + 16'd2;
+        else pc <= branch_taken ? imm : pc + 16'd2;
+      end
+      if (enable_interrupts) interrupt_enabled <= 1'b1;
+      else if (disable_interrupts) interrupt_enabled <= 1'b0;
       if (update_zero) zero_flag <= alu_zero;
       if (update_carry) carry_flag <= alu_carry;
       if (update_compare) begin

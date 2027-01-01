@@ -14,9 +14,9 @@ test: sim-ram sim-regfile sim-alu sim-cpu sim-soc
 # python3 tools/bin2hex.py build/NAME.bin sim/roms/NAME.hex
 
 sim-cpu: sim/roms/cpu_basic.hex sim/roms/cpu_odd.hex sim/roms/cpu_unsupported.hex \
-	sim/roms/cpu_logic.hex sim/roms/cpu_memory.hex
+	sim/roms/cpu_logic.hex sim/roms/cpu_memory.hex sim/roms/cpu_stack.hex
 
-sim-soc: sim/roms/soc_memory.hex
+sim-soc: sim/roms/soc_memory.hex sim/roms/soc_stack.hex
 
 lint:
 	verilator --lint-only -Wall $(RTL) --top-module soc

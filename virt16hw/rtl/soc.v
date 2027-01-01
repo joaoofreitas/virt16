@@ -12,6 +12,7 @@ module soc #(
 );
   wire [15:0] bus_addr, bus_wdata, bus_rdata;
   wire bus_we;
+  wire unused_interrupt_enabled;
   wire [15:0] ram_rdata;
   wire [15:0] unused_ram_b_rdata;
   wire mmio_hit = bus_addr[15:8] == 8'hff && bus_addr[7:0] <= 8'h0a;
@@ -28,6 +29,7 @@ module soc #(
       .bus_we(bus_we),
       .bus_rdata(bus_rdata),
       .halted(halted),
+      .interrupt_enabled(unused_interrupt_enabled),
       .dbg_pc(dbg_pc)
   );
 
