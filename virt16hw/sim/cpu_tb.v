@@ -1,8 +1,8 @@
 // cpu_tb - Exercise the implemented CPU instructions and reset.
 //
 // A synchronous-read memory supplies a small instruction program. Checks
-// cover register and flag results, jumps, halting, reset and an unsupported
-// opcode. Each instruction is allowed three clock edges to complete.
+// cover arithmetic, logic, comparisons, branches, halting and reset.
+// Each instruction is allowed three clock edges to complete.
 `timescale 1ns / 1ps
 
 module cpu_tb;
@@ -60,6 +60,36 @@ module cpu_tb;
       repeat (3) @(posedge clk);
       #1;
       check_word(dbg_pc, expected_pc, "instruction PC");
+    end
+  endtask
+
+  task automatic exec_imm(input [4:0] op, input [4:0] x, input [15:0] value);
+    reg [15:0] address;
+    begin
+      address = dbg_pc;
+      write_imm(address, op, x, value);
+      step(address + 16'd2);
+    end
+  endtask
+
+  task automatic exec_reg(input [4:0] op, input [4:0] x, input [4:0] y, input [4:0] z);
+    reg [15:0] address;
+    reg [31:0] instruction;
+    begin
+      address = dbg_pc;
+      instruction = {op, x, y, z, 12'd0};
+      memory[address] = instruction[31:16];
+      memory[address + 16'd1] = instruction[15:0];
+      step(address + 16'd2);
+    end
+  endtask
+
+  task automatic check_branch(input [4:0] op, input expected_taken);
+    reg [15:0] address;
+    begin
+      address = dbg_pc;
+      write_imm(address, op, 5'd0, address + 16'd6);
+      step(address + (expected_taken ? 16'd6 : 16'd2));
     end
   endtask
 
@@ -147,6 +177,125 @@ module cpu_tb;
     step(16'd0);
     check_bit(halted, 1'b1, "unsupported opcode halts");
     check_word(dut.regs.regs[31], 16'd0, "unsupported opcode does not write");
+
+    // Restart for the milestone 6a register and branch instructions.
+    @(negedge clk);
+    rst = 1;
+    @(posedge clk);
+    #1;
+    check_bit(dut.equal_flag, 1'b0, "reset equal");
+    check_bit(dut.greater_flag, 1'b0, "reset greater");
+    check_bit(dut.less_flag, 1'b0, "reset less");
+    @(negedge clk);
+    rst = 0;
+    exec_imm(5'h00, 5'd1, 16'hffff);
+    exec_imm(5'h00, 5'd2, 16'h0001);
+    exec_reg(5'h06, 5'd3, 5'd1, 5'd2);
+
+    // MOV and logic instructions must preserve zero and carry.
+    exec_reg(5'h03, 5'd4, 5'd1, 5'd0);
+    check_word(dut.regs.regs[4], 16'hffff, "MOV");
+    exec_reg(5'h08, 5'd4, 5'd1, 5'd2);
+    check_word(dut.regs.regs[4], 16'h0001, "AND");
+    exec_reg(5'h09, 5'd4, 5'd1, 5'd2);
+    check_word(dut.regs.regs[4], 16'hffff, "OR");
+    exec_reg(5'h0a, 5'd4, 5'd1, 5'd2);
+    check_word(dut.regs.regs[4], 16'hfffe, "XOR");
+    exec_reg(5'h0b, 5'd4, 5'd1, 5'd0);
+    check_word(dut.regs.regs[4], 16'h0000, "NOT");
+    exec_reg(5'h0c, 5'd4, 5'd2, 5'd2);
+    check_word(dut.regs.regs[4], 16'h0002, "SHL");
+    exec_reg(5'h0d, 5'd4, 5'd1, 5'd2);
+    check_word(dut.regs.regs[4], 16'h7fff, "SHR");
+    exec_imm(5'h00, 5'd5, 16'd0);
+    exec_reg(5'h0c, 5'd4, 5'd1, 5'd5);
+    check_word(dut.regs.regs[4], 16'hffff, "SHL by 0");
+    exec_imm(5'h00, 5'd5, 16'd15);
+    exec_reg(5'h0c, 5'd4, 5'd2, 5'd5);
+    check_word(dut.regs.regs[4], 16'h8000, "SHL by 15");
+    exec_reg(5'h0d, 5'd4, 5'd1, 5'd5);
+    check_word(dut.regs.regs[4], 16'h0001, "SHR by 15");
+    exec_imm(5'h00, 5'd5, 16'd16);
+    exec_reg(5'h0c, 5'd4, 5'd1, 5'd5);
+    check_word(dut.regs.regs[4], 16'd0, "SHL by 16");
+    exec_reg(5'h0d, 5'd4, 5'd1, 5'd5);
+    check_word(dut.regs.regs[4], 16'd0, "SHR by 16");
+    exec_imm(5'h00, 5'd5, 16'h8000);
+    exec_reg(5'h0d, 5'd4, 5'd1, 5'd5);
+    check_word(dut.regs.regs[4], 16'd0, "SHR by large count");
+    check_bit(dut.zero_flag, 1'b1, "logic preserves zero");
+    check_bit(dut.carry_flag, 1'b1, "logic preserves carry");
+
+    // INC and DEC read their destination, update zero and preserve carry.
+    exec_reg(5'h04, 5'd1, 5'd0, 5'd0);
+    check_word(dut.regs.regs[1], 16'd0, "INC wrap");
+    check_bit(dut.zero_flag, 1'b1, "INC zero");
+    check_bit(dut.carry_flag, 1'b1, "INC preserves carry");
+    exec_reg(5'h05, 5'd1, 5'd0, 5'd0);
+    check_word(dut.regs.regs[1], 16'hffff, "DEC wrap");
+    check_bit(dut.zero_flag, 1'b0, "DEC zero");
+    check_bit(dut.carry_flag, 1'b1, "DEC preserves carry");
+    check_branch(5'h10, 1'b0);
+    check_branch(5'h1b, 1'b1);
+
+    // SUB updates zero and borrow, including when destination aliases input.
+    exec_reg(5'h07, 5'd3, 5'd3, 5'd2);
+    check_word(dut.regs.regs[3], 16'hffff, "SUB borrow");
+    check_bit(dut.zero_flag, 1'b0, "SUB nonzero");
+    check_bit(dut.carry_flag, 1'b1, "SUB borrow flag");
+    exec_reg(5'h07, 5'd3, 5'd2, 5'd2);
+    check_word(dut.regs.regs[3], 16'd0, "SUB equal");
+    check_bit(dut.zero_flag, 1'b1, "SUB zero");
+    check_bit(dut.carry_flag, 1'b0, "SUB clears carry");
+    check_branch(5'h10, 1'b1);
+    check_branch(5'h1b, 1'b0);
+
+    // CMP uses X and Y, changes only comparison flags, and compares unsigned.
+    exec_reg(5'h0e, 5'd2, 5'd2, 5'd0);
+    check_bit(dut.equal_flag, 1'b1, "CMP equal");
+    check_bit(dut.greater_flag, 1'b0, "CMP equal not greater");
+    check_bit(dut.less_flag, 1'b0, "CMP equal not less");
+    check_bit(dut.zero_flag, 1'b1, "CMP preserves zero");
+    check_bit(dut.carry_flag, 1'b0, "CMP preserves carry");
+    check_branch(5'h11, 1'b1);
+    check_branch(5'h12, 1'b0);
+    check_branch(5'h13, 1'b0);
+    check_branch(5'h14, 1'b0);
+
+    // Arithmetic changes zero independently of the comparison flags.
+    exec_reg(5'h06, 5'd4, 5'd2, 5'd2);
+    check_bit(dut.zero_flag, 1'b0, "ADD clears zero after CMP");
+    check_bit(dut.equal_flag, 1'b1, "ADD preserves equal");
+    check_branch(5'h10, 1'b0);
+    check_branch(5'h11, 1'b1);
+    exec_reg(5'h07, 5'd3, 5'd2, 5'd2);
+
+    exec_reg(5'h0e, 5'd1, 5'd2, 5'd0);
+    check_bit(dut.equal_flag, 1'b0, "CMP greater not equal");
+    check_bit(dut.greater_flag, 1'b1, "CMP unsigned greater");
+    check_bit(dut.less_flag, 1'b0, "CMP greater not less");
+    check_branch(5'h11, 1'b0);
+    check_branch(5'h12, 1'b1);
+    check_branch(5'h13, 1'b1);
+    check_branch(5'h14, 1'b0);
+
+    exec_reg(5'h0e, 5'd2, 5'd1, 5'd0);
+    check_bit(dut.equal_flag, 1'b0, "CMP less not equal");
+    check_bit(dut.greater_flag, 1'b0, "CMP less not greater");
+    check_bit(dut.less_flag, 1'b1, "CMP unsigned less");
+    check_branch(5'h13, 1'b0);
+    check_branch(5'h14, 1'b1);
+    check_bit(dut.zero_flag, 1'b1, "branches preserve zero");
+    check_bit(dut.carry_flag, 1'b0, "branches preserve carry");
+
+    // Reset clears comparison flags after CMP has set one.
+    @(negedge clk);
+    rst = 1;
+    @(posedge clk);
+    #1;
+    check_bit(dut.equal_flag, 1'b0, "reset clears equal");
+    check_bit(dut.greater_flag, 1'b0, "reset clears greater");
+    check_bit(dut.less_flag, 1'b0, "reset clears less");
 
     $display("PASS cpu");
     $finish;
