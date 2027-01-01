@@ -2,8 +2,10 @@
 //
 // Port A reads and writes; port B reads only. Both reads update on a rising
 // clock edge. A read and write to the same address return the old word for
-// that edge. Memory is initialized from sim/roms/instructions.hex.
-module ram (
+// that edge. ROM_FILE selects the initial memory contents.
+module ram #(
+    parameter ROM_FILE = "sim/roms/instructions.hex"
+) (
     input  wire        clk,
     input  wire [15:0] a_addr,
     input  wire [15:0] a_wdata,
@@ -14,7 +16,7 @@ module ram (
 );
 
   reg [15:0] mem[0:65535];
-  initial $readmemh("sim/roms/instructions.hex", mem);
+  initial $readmemh(ROM_FILE, mem);
 
   always @(posedge clk) begin
     if (a_we) mem[a_addr] <= a_wdata;
